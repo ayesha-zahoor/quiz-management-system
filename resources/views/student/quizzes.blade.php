@@ -532,13 +532,24 @@ $(function () {
         if (status === 'in_progress') return '<i class="bi bi-play-fill"></i> ' + copy.resume;
         return '<i class="bi bi-play-fill"></i> ' + copy.start;
     }
+    function actionHtml(quiz) {
+        const status = statusOf(quiz);
+        const allowed = status === 'completed' ? Perm.can('view_own_results') : Perm.can('take_quizzes');
+
+        if (!allowed) return '';
+
+        return `<button type="button" class="start-button ${status === 'completed' ? 'done' : ''}"
+                        data-quiz-id="${Number(quiz.id)}" data-attempt-status="${status}">
+                    ${buttonHtml(quiz)}
+                </button>`;
+    }
 
     // The "continue" strip: the first unfinished quiz
     function renderContinue() {
         const open = quizzes.filter(q => statusOf(q) === 'in_progress');
         const box = $('#quizContinue');
 
-        if (!open.length) {
+                if (!open.length || !Perm.can('take_quizzes')) {
             box.prop('hidden', true);
             return;
         }
@@ -556,9 +567,21 @@ $(function () {
 
     // Junior: big and friendly
     function juniorCard(quiz) {
+        
         const status = statusOf(quiz);
         const chipText = status === 'completed' ? 'Finished' : status === 'in_progress' ? 'Not finished yet' : 'New';
         const chipIcon = status === 'completed' ? 'bi-check-circle-fill' : status === 'in_progress' ? 'bi-hourglass-split' : 'bi-stars';
+        function actionHtml(quiz) {
+        const status = statusOf(quiz);
+        const allowed = status === 'completed' ? Perm.can('view_own_results') : Perm.can('take_quizzes');
+
+        if (!allowed) return '';
+
+        return `<button type="button" class="start-button ${status === 'completed' ? 'done' : ''}"
+                        data-quiz-id="${Number(quiz.id)}" data-attempt-status="${status}">
+                    ${buttonHtml(quiz)}
+                </button>`;
+    }
 
         return `
             <article class="jr-card">
@@ -571,10 +594,7 @@ $(function () {
                     <span class="jr-chip ${status}"><i class="bi ${chipIcon}"></i> ${chipText}</span>
                 </div>
 
-                <button type="button" class="start-button ${status === 'completed' ? 'done' : ''}"
-                        data-quiz-id="${Number(quiz.id)}" data-attempt-status="${status}">
-                    ${buttonHtml(quiz)}
-                </button>
+                                ${actionHtml(quiz)}
             </article>`;
     }
 
@@ -583,6 +603,17 @@ $(function () {
         const status = statusOf(quiz);
         const statusText = status === 'completed' ? 'Completed' : status === 'in_progress' ? 'In progress' : 'Ready to begin';
         const where = [quiz.subject_name || 'General quiz', quiz.class_name].filter(Boolean).join(', ');
+         function actionHtml(quiz) {
+        const status = statusOf(quiz);
+        const allowed = status === 'completed' ? Perm.can('view_own_results') : Perm.can('take_quizzes');
+
+        if (!allowed) return '';
+
+        return `<button type="button" class="start-button ${status === 'completed' ? 'done' : ''}"
+                        data-quiz-id="${Number(quiz.id)}" data-attempt-status="${status}">
+                    ${buttonHtml(quiz)}
+                </button>`;
+    }
 
         return `
             <article class="quiz-card st-${status}">
@@ -600,10 +631,7 @@ $(function () {
 
                 <span class="qpill ${status}">${statusText}</span>
 
-                <button type="button" class="start-button ${status === 'completed' ? 'done' : ''}"
-                        data-quiz-id="${Number(quiz.id)}" data-attempt-status="${status}">
-                    ${buttonHtml(quiz)}
-                </button>
+                ${actionHtml(quiz)}
             </article>`;
     }
 
@@ -720,10 +748,13 @@ $(function () {
         const label = button.html();
 
         // A finished quiz opens its result instead of starting again
+               // A finished quiz opens its result instead of starting again
         if (button.attr('data-attempt-status') === 'completed') {
-            window.location.href = '/student/result-quiz/' + quizId;
+            if (Perm.can('view_own_results')) window.location.href = '/student/result-quiz/' + quizId;
             return;
         }
+
+        if (!Perm.can('take_quizzes')) return;
 
         button.prop('disabled', true).text('Opening...');
 
@@ -761,7 +792,13 @@ $(function () {
         });
     });
 
-    loadQuizzes();
+       Perm.gate('view_quizzes', loadQuizzes, function () {
+        $('#quizPageMessage').addClass('d-none');
+        $('#availableQuizzes').html(
+            '<div class="empty-state"><i class="bi bi-lock"></i><h3>No access</h3>' +
+            '<p>You do not have permission to view quizzes.</p></div>'
+        );
+    });
 });
 </script>
 @endpush

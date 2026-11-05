@@ -632,9 +632,9 @@
             warning.hidden = true;
         }
 
-        byId('addQuestionBtn').hidden = published;
-        byId('publishBtn').hidden = published;
-        byId('lockedNote').hidden = !published;
+               byId('addQuestionBtn').hidden = published || !Perm.can('create_questions');
+        byId('publishBtn').hidden = published || !Perm.can('publish_quizzes');
+    
     }
 
     function optionHtml(option, locked) {
@@ -655,9 +655,9 @@
         }
 
         if (!locked) {
-            html += '<button type="button" class="icon-btn small" title="Edit option" onclick="openOptionForm(' + option.question_id + ', ' + option.id + ')"><i class="bi bi-pencil"></i></button>';
-            html += '<button type="button" class="icon-btn small danger" title="Delete option" onclick="askDelete(\'option\', ' + option.id + ')"><i class="bi bi-trash"></i></button>';
-        }
+    if (Perm.can('edit_options')) html += '<button type="button" class="icon-btn small" title="Edit option" onclick="openOptionForm(' + option.question_id + ', ' + option.id + ')"><i class="bi bi-pencil"></i></button>';
+    if (Perm.can('delete_options')) html += '<button type="button" class="icon-btn small danger" title="Delete option" onclick="askDelete(\'option\', ' + option.id + ')"><i class="bi bi-trash"></i></button>';
+}
 
         return html + '</div>';
     }
@@ -682,13 +682,15 @@
 
         html += '</div>';
 
-        if (!locked) {
-            html += '<div class="q-actions">';
-            html += '<button type="button" class="icon-btn" title="Edit question" onclick="openQuestionForm(' + question.id + ')"><i class="bi bi-pencil"></i></button>';
-            html += '<button type="button" class="icon-btn danger" title="Delete question" onclick="askDelete(\'question\', ' + question.id + ')"><i class="bi bi-trash"></i></button>';
-            html += '</div>';
-        }
+        const canEditQuestion = Perm.can('edit_questions');
+const canDeleteQuestion = Perm.can('delete_questions');
 
+if (!locked && (canEditQuestion || canDeleteQuestion)) {
+    html += '<div class="q-actions">';
+    if (canEditQuestion) html += '<button type="button" class="icon-btn" title="Edit question" onclick="openQuestionForm(' + question.id + ')"><i class="bi bi-pencil"></i></button>';
+    if (canDeleteQuestion) html += '<button type="button" class="icon-btn danger" title="Delete question" onclick="askDelete(\'question\', ' + question.id + ')"><i class="bi bi-trash"></i></button>';
+    html += '</div>';
+}
         html += '</div><div class="options">';
 
         if (!options.length) {
@@ -699,7 +701,7 @@
             html += optionHtml(option, locked);
         });
 
-        if (!locked) {
+       if (!locked && Perm.can('create_options')) {
             html += '<button type="button" class="btn btn-sm btn-outline-secondary mt-1" onclick="openOptionForm(' + question.id + ')"><i class="bi bi-plus-lg me-1"></i>Add option</button>';
         }
 
@@ -714,7 +716,7 @@
                 '<div class="glass empty"><i class="bi bi-patch-question"></i>' +
                 '<h5>No questions yet</h5>' +
                 '<p class="mb-3">Add your first question, then give it some answer options.</p>' +
-                (locked ? '' : '<button type="button" class="btn btn-primary" onclick="openQuestionForm()"><i class="bi bi-plus-lg me-1"></i>Add Question</button>') +
+                              (locked || !Perm.can('create_questions') ? '' : '<button type="button" class="btn btn-primary" onclick="openQuestionForm()"><i class="bi bi-plus-lg me-1"></i>Add Question</button>') +
                 '</div>';
             return;
         }
@@ -734,6 +736,8 @@
     --------------------------------------------------------------- */
 
     function openQuestionForm(id) {
+        if (!Perm.can(id ? 'edit_questions' : 'create_questions')) return;
+
         const question = questions.find(function (item) { return item.id === id; });
 
         byId('questionId').value = question ? question.id : '';
@@ -799,6 +803,7 @@
     }
 
     function openOptionForm(questionId, optionId) {
+        if (!Perm.can(optionId ? 'edit_options' : 'create_options')) return;
         const question = findQuestion(questionId);
         const option = optionId ? (question.options || []).find(function (item) { return item.id === optionId; }) : null;
 
@@ -869,6 +874,7 @@
     --------------------------------------------------------------- */
 
     function askDelete(kind, id) {
+        if (!Perm.can(kind === 'question' ? 'delete_questions' : 'delete_options')) return;
         let label = '';
 
         if (kind === 'question') {
@@ -937,6 +943,7 @@
     }
 
     function openPublishModal() {
+        if (!Perm.can('publish_quizzes')) return;
         const problems = findProblems();
 
         if (problems.length) {
@@ -972,6 +979,15 @@
        Start
     --------------------------------------------------------------- */
 
+    Perm.gate('view_questions', function () {
     loadQuiz().then(loadQuestions);
+}, function () {
+    byId('quizTitle').textContent = 'No access';
+    byId('addQuestionBtn').hidden = true;
+    byId('publishBtn').hidden = true;
+    byId('questionList').innerHTML =
+        '<div class="glass empty"><i class="bi bi-lock"></i><h5>No access</h5>' +
+        '<p class="mb-0">You do not have permission to view questions.</p></div>';
+});
 </script>
 @endpush

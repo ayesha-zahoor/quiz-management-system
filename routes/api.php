@@ -30,7 +30,22 @@ use App\Http\Controllers\Api\Student\QuizAttemptController;
 use App\Http\Controllers\Api\Student\StudentAnswerController;
 use App\Http\Controllers\Api\Student\SpeechController;
 use App\Http\Controllers\Api\Student\Studentprofilecontroller;
+use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 
+Route::post('/forgot-password', [
+    ForgotPasswordController::class,
+    'sendOtp'
+]);
+
+Route::post('/verify-otp', [
+    ForgotPasswordController::class,
+    'verifyOtp'
+]);
+
+Route::post('/reset-password', [
+    ForgotPasswordController::class,
+    'resetPassword'
+]);
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {

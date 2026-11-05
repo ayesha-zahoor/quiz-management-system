@@ -254,15 +254,18 @@
         a.click();
         URL.revokeObjectURL(a.href);
     }
+    function loadResults() {
+    
+        fetch('/api/teacher/results/' + QUIZ_ID, { headers })
+            .then(async res => {
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.success) {
+                    throw new Error(res.status === 404 ? 'This quiz was not found, or it is not yours.' : (json.message || 'Could not load results.'));
+                }
+                return json.data;
+            })
+}
 
-    fetch('/api/teacher/results/' + QUIZ_ID, { headers })
-        .then(async res => {
-            const json = await res.json().catch(() => ({}));
-            if (!res.ok || !json.success) {
-                throw new Error(res.status === 404 ? 'This quiz was not found, or it is not yours.' : (json.message || 'Could not load results.'));
-            }
-            return json.data;
-        })
         .then(d => {
             data = d;
             const s = d.stats;
@@ -291,6 +294,12 @@
             $('err').hidden = false;
             $('rows').innerHTML = '<tr><td colspan="7" class="rd-empty">Nothing to show.</td></tr>';
         });
+        Perm.gate('view_results', loadResults, function () {
+    $('quizTitle').textContent = 'No access';
+    $('err').textContent = 'You do not have permission to view results.';
+    $('err').hidden = false;
+    $('rows').innerHTML = '<tr><td colspan="7" class="rd-empty">No access.</td></tr>';
+});
 
     $('search').addEventListener('input', () => data && renderTable());
     $('sort').addEventListener('change', () => data && renderTable());

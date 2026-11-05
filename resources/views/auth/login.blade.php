@@ -772,10 +772,7 @@
 
         event.preventDefault();
 
-        showLoginAlert(
-            'Forgot-password functionality will be connected to your Laravel authentication flow.'
-        );
-
+       window.location.href = '/forgot-password';
     });
 
 </script>

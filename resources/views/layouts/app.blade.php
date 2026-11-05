@@ -509,9 +509,35 @@
             </div>
         </div>
 
-        <nav class="sidebar-nav">
-            @yield('sidebar')
-        </nav>
+       <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Main</div>
+
+    <a href="/superAdmin/dashboard"
+       class="nav-item {{ request()->is('superAdmin/dashboard*') ? 'active' : '' }}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span>Dashboard</span>
+    </a>
+
+    <a href="/superAdmin/permissions"
+       class="nav-item {{ request()->is('superAdmin/permissions*') ? 'active' : '' }}">
+        <i class="bi bi-shield-lock"></i>
+        <span>Role Permissions</span>
+    </a>
+
+    <a href="/superAdmin/individual-permissions"
+       class="nav-item {{ request()->is('superAdmin/individual-permissions*') ? 'active' : '' }}">
+        <i class="bi bi-person-lock"></i>
+        <span>Individual Permissions</span>
+    </a>
+
+    <div class="sidebar-section-label">Account</div>
+
+    <a href="#" id="profileLink"
+       class="nav-item {{ request()->is('super-admin/profile*') || request()->is('superAdmin/profile*') ? 'active' : '' }}">
+        <i class="bi bi-person-circle"></i>
+        <span>Profile</span>
+    </a>
+</nav>
 
         <div class="sidebar-footer">
             <div class="sidebar-user">
@@ -671,12 +697,9 @@
                 };
                 img.src = '/storage/' + data.profile_image;
             }
-             document.getElementById('profileLink').href = '/super-admin/profile/' + response.data.id;
-            //  console.log("admin id",response.data.id);
-            
-            if (response && response.id) {
-                document.getElementById('profileLink').href = '/super-admin/profile/' + response.id;
-            }
+           if (data.id) {
+    document.getElementById('profileLink').href = '/super-admin/profile/' + data.id;
+}
         }
     });
     document.getElementById('logout').addEventListener('click', function () {
@@ -690,6 +713,8 @@
             complete: function () {
                 // Always clear the session on the client, even if the API call fails
                 localStorage.removeItem('api_token');
+                localStorage.removeItem('is_system_admin');
+                localStorage.removeItem('permissions');
                 window.location.href = '/';
             }
         });

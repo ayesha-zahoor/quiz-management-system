@@ -133,6 +133,7 @@ $(function () {
         return;
     }
 
+      function loadResults() {
     $.ajax({ url: '/api/student/quizzes', headers: headers }).done(function (response) {
         const all = (response && response.data && Array.isArray(response.data.quizzes)) ? response.data.quizzes : [];
         const done = all.filter(q => q.attempt_status === 'completed');
@@ -151,6 +152,12 @@ $(function () {
         showError('Could not load your results. Please refresh the page.');
         empty('Something went wrong', 'We could not load your quizzes.', false);
     });
+    
+}
+Perm.gate('view_own_results', loadResults, function () {
+        empty('No access', 'You do not have permission to view results.', false);
+    });
+
 });
 </script>
 @endpush

@@ -352,7 +352,7 @@
             <i class="bi bi-journal-text"></i> My Quizzes
         </a>
 
-        <a href="/teacher/createQuiz" data-permission="create_quizzes" class="{{ request()->is('teacher/quizzes/create') ? 'active' : '' }}">
+        <a href="/teacher/createQuiz" data-permission="create_quizzes" class="{{ request()->is('teacher/createQuiz*') ? 'active' : '' }}">
             <i class="bi bi-plus-circle"></i> Create Quiz
         </a>
           <a href="/teacher/results" 

@@ -139,7 +139,7 @@
             <h2 class="qz-title">My Quizzes</h2>
             <p class="qz-subtitle">View and manage your assessments</p>
         </div>
-        <a href="/teacher/createQuiz"  data-permission="create_classes" id="getClasses" class="qz-btn primary">
+        <a href="/teacher/createQuiz"  data-permission="create_quizzes" id="getClasses" class="qz-btn primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             New Quiz
         </a>
@@ -350,7 +350,7 @@ $(function () {
                     '<div class="qz-icon">' + svg(ICON.doc, 26) + '</div>' +
                     '<h3>' + (none ? 'No quizzes yet' : 'No quizzes match your search') + '</h3>' +
                     '<p>' + (none ? 'Create your first quiz to get started.' : 'Try a different keyword or filter.') + '</p>' +
-                    (none  && Perm.can('create_quizzes') ? '<a href="/teacher/quizzes/createQuiz" class="qz-btn primary">Create Quiz</a>' : '') +
+                    (none  && Perm.can('create_quizzes') ? '<a href="/teacher/createQuiz" class="qz-btn primary">Create Quiz</a>' : '') +
                 '</div>'
             );
             return;
@@ -361,6 +361,17 @@ $(function () {
             var sub = [classOf(z), subjectOf(z)].filter(Boolean).join(' · ');
             var time = z.time_limit_minutes ? z.time_limit_minutes + ' min' : 'No time limit';
             var qCount = z.questions_count || 0;
+            var canQuestions = Perm.can('view_questions');
+var canEdit      = Perm.can('edit_quizzes');
+var canDelete    = Perm.can('delete_quizzes');
+var canToggle    = Perm.can(z.is_published ? 'unpublish_quizzes' : 'publish_quizzes');
+
+var actions = '';
+if (canQuestions) actions += '<a class="qz-btn primary" href="/teacher/' + z.id + '/questions">' + svg(ICON.list) + 'Manage Questions</a>';
+if (canEdit)      actions += '<button type="button" class="qz-btn ghost btn-edit" data-id="' + z.id + '">' + svg(ICON.edit) + 'Edit</button>';
+if (canToggle)    actions += '<button type="button" class="qz-btn ghost btn-publish" data-id="' + z.id + '" data-published="' + (z.is_published ? 1 : 0) + '">' +
+                             (z.is_published ? svg(ICON.unpub) + 'Unpublish' : svg(ICON.publish) + 'Publish') + '</button>';
+if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-delete" data-id="' + z.id + '">' + svg(ICON.trash) + 'Delete</button>';
 
             html +=
             '<article class="qz-card">' +
@@ -377,14 +388,7 @@ $(function () {
                         '<span>' + svg(ICON.clock) + time + '</span>' +
                         '<span>' + svg(ICON.list) + qCount + (qCount === 1 ? ' question' : ' questions') + '</span>' +
                     '</div>' +
-                    '<div class="qz-actions">' +
-                        '<a class="qz-btn primary" href="/teacher/' + z.id + '/questions">' + svg(ICON.list) + 'Manage Questions</a>' +
-                        '<button type="button" class="qz-btn ghost btn-edit" data-id="' + z.id + '">' + svg(ICON.edit) + 'Edit</button>' +
-                        '<button type="button" class="qz-btn ghost btn-publish" data-id="' + z.id + '" data-published="' + (z.is_published ? 1 : 0) + '">' +
-                            (z.is_published ? svg(ICON.unpub) + 'Unpublish' : svg(ICON.publish) + 'Publish') +
-                        '</button>' +
-                        '<button type="button" class="qz-btn danger btn-delete" data-id="' + z.id + '">' + svg(ICON.trash) + 'Delete</button>' +
-                    '</div>' +
+                   (actions ? '<div class="qz-actions">' + actions + '</div>' : '') +
                 '</div>' +
             '</article>';
         });
@@ -397,6 +401,7 @@ $(function () {
         var $btn = $(this);
         var id = $btn.data('id');
         var action = $btn.data('published') == 1 ? 'unpublish' : 'publish';
+        if (!Perm.can(action + '_quizzes')) return;
 
         $btn.prop('disabled', true).text('Please wait…');
 
@@ -421,6 +426,7 @@ $(function () {
 
     // ---------- 7. Delete (custom confirm modal) ----------
     $('#list').on('click', '.btn-delete', function () {
+        if (!Perm.can('delete_quizzes')) return;
         deleteId = $(this).data('id');
         var z = quizzes.find(function (q) { return q.id === deleteId; });
         $('#delName').text(z ? z.title : 'This quiz');
@@ -455,6 +461,7 @@ $(function () {
 
     // ---------- 8. Edit: open ----------
     $('#list').on('click', '.btn-edit', function () {
+        if (!Perm.can('edit_quizzes')) return;
         var id = $(this).data('id');
         var z = quizzes.find(function (q) { return q.id === id; });
 
@@ -543,8 +550,13 @@ $(function () {
     });
 
     // ---------- 11. Start ----------
-    showSkeleton();
-    loadQuizzes();
+   showSkeleton();
+Perm.gate('view_quizzes', loadQuizzes, function () {
+    $('#list').html(
+        '<div class="qz-empty"><div class="qz-icon">' + svg(ICON.doc, 26) + '</div>' +
+        '<h3>No access</h3><p>You do not have permission to view quizzes.</p></div>'
+    );
+});
 });
 </script>
 @endsection

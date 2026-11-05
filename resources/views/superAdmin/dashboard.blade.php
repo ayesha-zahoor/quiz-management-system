@@ -104,10 +104,10 @@
                     <i class="bi bi-search"></i>
                     <input type="search" id="instituteSearch" placeholder="Search institutes" aria-label="Search institutes">
                 </div>
-               <button type="button" class="btn btn-primary" id="openPermissionsBtn"
+               <!-- <button type="button" class="btn btn-primary" id="openPermissionsBtn"
     data-bs-toggle="modal" data-bs-target="#permissionsModal">
     Manage Permissions
-</button>
+</button> -->
                
             </div>
         </div>
@@ -141,7 +141,7 @@
         </div>
     </div>
     <!-- Permission Modal -->
-     <div class="modal fade" id="permissionsModal" tabindex="-1"
+     <!-- <div class="modal fade" id="permissionsModal" tabindex="-1"
     aria-labelledby="permissionsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
@@ -184,7 +184,7 @@
             </div>
         </div>
     </div>
-</div>
+</div> -->
 @endsection
 
 @push('styles')

@@ -1,0 +1,76 @@
+[90m= [39m[
+    [34m"[39m[34mquestions[39m[34m"[39m => [
+      [
+        [34m"[39m[34mquestion[39m[34m"[39m => [32m"[39m[32mWhat do green plants use to prepare their food during photosynthesis?[39m[32m"[39m,
+        [34m"[39m[34moptions[39m[34m"[39m => [
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mSunlight, water, and carbon dioxide[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mtrue[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mSunlight, soil, and oxygen[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mWater, nitrogen, and carbon dioxide[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mOxygen, chlorophyll, and water[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+        ],
+        [34m"[39m[34mcorrect_answer[39m[34m"[39m => [32m"[39m[32mSunlight, water, and carbon dioxide[39m[32m"[39m,
+        [34m"[39m[34mexplanation[39m[34m"[39m => [32m"[39m[32mPhotosynthesis is the process by which green plants prepare their food using sunlight, water and carbon dioxide.[39m[32m"[39m,
+        [34m"[39m[34mmarks[39m[34m"[39m => [35m1[39m,
+      ],
+      [
+        [34m"[39m[34mquestion[39m[34m"[39m => [32m"[39m[32mWhich component absorbs sunlight during photosynthesis?[39m[32m"[39m,
+        [34m"[39m[34moptions[39m[34m"[39m => [
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mOxygen[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mCarbon dioxide[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mChlorophyll[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mtrue[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mWater[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+        ],
+        [34m"[39m[34mcorrect_answer[39m[34m"[39m => [32m"[39m[32mChlorophyll[39m[32m"[39m,
+        [34m"[39m[34mexplanation[39m[34m"[39m => [32m"[39m[32mThe text states that chlorophyll is responsible for absorbing sunlight during the process.[39m[32m"[39m,
+        [34m"[39m[34mmarks[39m[34m"[39m => [35m1[39m,
+      ],
+      [
+        [34m"[39m[34mquestion[39m[34m"[39m => [32m"[39m[32mWhat is released during the process of photosynthesis?[39m[32m"[39m,
+        [34m"[39m[34moptions[39m[34m"[39m => [
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mCarbon dioxide[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mOxygen[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mtrue[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mNitrogen[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+          [
+            [34m"[39m[34mtext[39m[34m"[39m => [32m"[39m[32mChlorophyll[39m[32m"[39m,
+            [34m"[39m[34mis_correct[39m[34m"[39m => [36mfalse[39m,
+          ],
+        ],
+        [34m"[39m[34mcorrect_answer[39m[34m"[39m => [32m"[39m[32mOxygen[39m[32m"[39m,
+        [34m"[39m[34mexplanation[39m[34m"[39m => [32m"[39m[32mAccording to the source material, oxygen is released during this process.[39m[32m"[39m,
+        [34m"[39m[34mmarks[39m[34m"[39m => [35m1[39m,
+      ],
+    ],
+  ]

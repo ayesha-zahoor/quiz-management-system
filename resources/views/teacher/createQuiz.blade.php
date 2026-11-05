@@ -325,7 +325,9 @@ $(function () {
     ------------------------------------------------------------------ */
 
     $('#quizForm').on('submit', function (event) {
+        
         event.preventDefault();
+        if (!Perm.can('create_quizzes')) return;
 
         const totalMarks = Number($('#total_marks').val());
         const passMarks = Number($('#pass_marks').val());
@@ -360,11 +362,10 @@ $(function () {
             success: function (response) {
                 const quiz = (response.data && response.data.quiz) || response.data || response.quiz || {};
 
-                if (quiz.id) {
-                    // Go straight to adding questions
-                    window.location.href = '/teacher/' + quiz.id + '/questions';
-                    return;
-                }
+               if (quiz.id) {
+    window.location.href = Perm.can('view_questions') ? '/teacher/' + quiz.id + '/questions' : '/teacher/quizzes';
+    return;
+}
 
                 showMessage('Quiz saved.', 'success');
                 setTimeout(function () { window.location.href = '/teacher/quizzes'; }, 1200);
@@ -383,6 +384,14 @@ $(function () {
             }
         });
     });
+    // Only teachers who may create quizzes see the form
+Perm.gate('create_quizzes', function () {}, function () {
+    $('#quizForm').closest('.row').replaceWith(
+        '<div class="card border-0 shadow-sm rounded-4"><div class="card-body p-5 text-center text-secondary">' +
+        '<i class="bi bi-lock fs-1 d-block mb-2"></i><h5>No access</h5>' +
+        '<p class="mb-0">You do not have permission to create quizzes.</p></div></div>'
+    );
+});
 
 });
 </script>

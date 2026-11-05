@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Models\Permission;
+use App\Models\PasswordResetOtp;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -22,6 +23,8 @@ class User extends Authenticatable
         'student_roll_no',
         'profile_image',
         'password',
+        'recovery_email',
+        'recovery_email_verified',
     ];
 
     protected $hidden = [
@@ -119,6 +122,14 @@ public function hasPermission(string $permissionName): bool
             $query->where('name', $permissionName);
         })
         ->exists();
+}
+public function passwordResetOtps()
+{
+    return $this->hasMany(PasswordResetOtp::class);
+}
+public function passwordResetChallenges()
+{
+    return $this->hasMany(PasswordResetChallenge::class);
 }
 
 }

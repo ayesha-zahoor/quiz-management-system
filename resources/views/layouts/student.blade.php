@@ -444,10 +444,12 @@ try {
             <a href="/student/dashboard" class="{{ request()->is('student/dashboard') ? 'active' : '' }}">
                 <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
             </a>
-            <a href="/student/quizzes" class="{{ request()->is('student/quizzes*') || request()->is('student/takeQuiz*') ? 'active' : '' }}">
+           <a href="/student/quizzes" data-permission="view_quizzes"
+   class="{{ request()->is('student/quizzes*') || request()->is('student/takeQuiz*') ? 'active' : '' }}">
                 <i class="bi bi-journal-check"></i><span>My Quizzes</span>
             </a>
-            <a href='/student/results' class="{{ request()->is('student/results*') || request()->is('student/result*') ? 'active' : '' }}">
+            <a href="/student/results" data-permission="view_own_results"
+   class="{{ request()->is('student/results*') || request()->is('student/result*') ? 'active' : '' }}">
                 <i class="bi bi-graph-up-arrow"></i><span>My All Results</span>
             </a>
             <a href="/student/profile" class="{{ request()->is('student/profile*') ? 'active' : '' }}">
@@ -490,7 +492,7 @@ try {
             </div>
 
             <div class="topbar-right">
-                <a href="/student/quizzes" class="topbar-icon" title="Available quizzes" aria-label="Available quizzes">
+                <a href="/student/quizzes" data-permission="view_quizzes" class="topbar-icon" title="Available quizzes" aria-label="Available quizzes">
                     <i class="bi bi-journal-check"></i>
                 </a>
                 <a href="/student/profile" class="topbar-profile">
@@ -516,6 +518,7 @@ try {
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/permissions.js"></script>
 
 <script>
 $(function () {

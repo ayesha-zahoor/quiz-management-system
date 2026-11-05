@@ -874,7 +874,7 @@
                 localStorage.removeItem('institute_config');
                 localStorage.removeItem('admin_id');
                 localStorage.removeItem('is_system_admin');
-localStorage.removeItem('permissions');
+                localStorage.removeItem('permissions');
                 window.location.href = '/';
             }
         });

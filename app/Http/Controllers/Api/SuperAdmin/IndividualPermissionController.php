@@ -89,12 +89,21 @@ class IndividualPermissionController extends Controller
             ->orderBy('role_name')
             ->pluck('role_name');
 
+        // How many permissions are blocked for each listed user (one query, not one per user)
+        $blockedCounts = DB::table('permission_user')
+            ->whereIn('user_id', $users->pluck('id'))
+            ->where('allowed', 0)
+            ->groupBy('user_id')
+            ->selectRaw('user_id, COUNT(*) as total')
+            ->pluck('total', 'user_id');
+
         return response()->json([
             'data' => $users->map(fn (User $u) => [
-                'id'    => $u->id,
-                'name'  => $u->name,
-                'email' => $u->email,
-                'role'  => $u->role?->role_name,
+                'id'            => $u->id,
+                'name'          => $u->name,
+                'email'         => $u->email,
+                'role'          => $u->role?->role_name,
+                'blocked_count' => (int) ($blockedCounts[$u->id] ?? 0),
             ])->values(),
             'roles' => $roles,
         ]);

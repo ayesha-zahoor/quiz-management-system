@@ -122,7 +122,8 @@
 
 </div>
 </div>
-
+@endsection
+@push('scripts')
 <script>
 (function () {
     const API_URL = "/api/student/result-quiz/{{ $quiz->id }}";
@@ -222,9 +223,17 @@
         }
     }
 
-    $('rv-retry').addEventListener('click', loadResult);
+      $('rv-retry').addEventListener('click', loadResult);
     loadUser();
-    loadResult();
+
+    Perm.gate('view_own_results', loadResult, function () {
+        $('rv').classList.remove('is-loading');
+        $('rv-retry').hidden = true;
+        $('rv-alert-text').textContent = 'You do not have permission to view results.';
+        $('rv-alert').hidden = false;
+        $('rv-verdict').textContent = 'No access';
+        $('rv-detail').textContent = 'Your account cannot view results.';
+    });
 })();
 </script>
-@endsection
+@endpush

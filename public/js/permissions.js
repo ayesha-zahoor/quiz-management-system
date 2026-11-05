@@ -28,12 +28,11 @@ window.Perm = {
                 localStorage.setItem('is_system_admin', r.is_system_admin ? '1' : '0');
                 localStorage.setItem('permissions', JSON.stringify(r.permissions || []));
             })
-            .fail(function (xhr) {
-                // Session ended: forget the old permissions so nothing stays visible
-                if (xhr.status === 401) {
-                    localStorage.removeItem('is_system_admin');
-                    localStorage.removeItem('permissions');
-                }
+            .fail(function () {
+                // Could not check (session ended, server error...): forget the old list,
+                // so restricted items stay hidden instead of showing from stale data
+                localStorage.removeItem('is_system_admin');
+                localStorage.removeItem('permissions');
             });
     },
 

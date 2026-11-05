@@ -816,8 +816,13 @@
         renderProgress();
         renderFlag();
 
+           const isLast = index === questions.length - 1;
+        const canSubmit = Perm.can('submit_quizzes');
+
         byId('prevBtn').disabled = index === 0;
-        byId('nextBtn').innerHTML = index === questions.length - 1
+        byId('submitBtn').hidden = !canSubmit;
+        byId('nextBtn').hidden = isLast && !canSubmit;
+        byId('nextBtn').innerHTML = isLast
             ? 'Finish <i class="bi bi-flag"></i>'
             : 'Next <i class="bi bi-arrow-right"></i>';
 
@@ -1000,6 +1005,7 @@
     --------------------------------------------------------------- */
 
     function openSubmitModal() {
+                if (!Perm.can('submit_quizzes')) { toast('You do not have permission to finish quizzes.'); return; }
         const unanswered = questions.length - answeredCount();
         const flagged = flags.size;
 
@@ -1075,7 +1081,10 @@
 
     window.addEventListener('pagehide', stopListening);
 
-    loadQuiz();
+       Perm.gate('take_quizzes', loadQuiz, function () {
+        byId('retryBtn').hidden = true;
+        showError('You do not have permission to take quizzes.');
+    });
 
 })();
 </script>

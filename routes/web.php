@@ -83,3 +83,6 @@ Route::view('/instituteAdmin/results', 'InstituteAdmin.results');
 Route::view('/student/profile', 'student.profile');
 Route::view('/superAdmin/permissions', 'superAdmin.permissions');
 Route::view('/superAdmin/individual-permissions', 'superAdmin.individual-permissions');
+Route::view('/forgot-password', 'auth.forgot-password');
+Route::view('/verify-otp','auth.verify-otp');
+Route::view('/reset-password', 'auth.reset-password');
