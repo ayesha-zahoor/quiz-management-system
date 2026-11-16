@@ -548,6 +548,10 @@
             });
 
             const data = await response.json().catch(function () { return {}; });
+            console.log('Urdu speech response:', {
+    status: response.status,
+    data: data
+});
 
             if (!response.ok || !data.success) {
                 throw new Error(data.message || 'The Urdu voice is not available right now.');
@@ -597,58 +601,112 @@
             }
         }
 
-        async function play(question) {
-            stop();
-            const myRun = run;
+        
+async function play(question) {
+    stop();
+    const myRun = run;
 
-            setState('playing');
-            await new Promise(function (resolve) { setTimeout(resolve, 60); });   // Chrome needs a moment after cancel()
+    setState('playing');
+    await new Promise(function (resolve) {
+        setTimeout(resolve, 60);
+    });
 
+    try {
+        const url = safeUrl(question.tts_audio_url);
+
+        if (url) {
             try {
-                // 1. A recorded audio file for the question, if there is one
-                const url = safeUrl(question.tts_audio_url);
-
-                if (url) {
-                    try {
-                        await playUrl(url, myRun);
-                        if (myRun === run) setState('idle');
-                        return;
-                    } catch (e) { /* the file failed, so read it aloud instead */ }
-                }
-
-                // 2. Read the question, then each answer
-                const parts = [question.question_text];
-
-                (question.options || []).forEach(function (option, i) {
-                    const label = LETTERS[i] || (i + 1);
-
-                    if (mode === 'ur') {
-                        parts.push(URDU_LABELS[i] || String(label));   // "اے، بی، سی..." then the answer
-                        parts.push(option.option_text);
-                    } else {
-                        parts.push(isUrdu(option.option_text) ? option.option_text : label + '. ' + option.option_text);
-                    }
-                });
-
-                for (let i = 0; i < parts.length; i++) {
-                    if (myRun !== run) return;
-
-                    if (parts[i]) {
-                        const result = await say(String(parts[i]), myRun);
-                        if (i === 0 && result && result.text) showUrdu(result.text);
-                    }
-
-                    if (myRun === run && state === 'loading') setState('playing');
-                }
-
+                await playUrl(url, myRun);
                 if (myRun === run) setState('idle');
-            } catch (error) {
-                if (myRun === run) {
-                    setState('idle');
-                    toast(error && error.message ? error.message : 'Could not read this aloud.');
+                return;
+            } catch (e) {}
+        }
+
+        const options = question.options || [];
+
+        if (mode === 'ur') {
+            const parts = [
+                question.question_text,
+                ...options.map(function (option, i) {
+                    return 'Option ' + (i + 1) + ': ' + option.option_text;
+                })
+            ];
+
+            const response = await fetch('/api/student/speech/translate-batch', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ parts: parts })
+            });
+
+            const data = await response.json().catch(function () {
+                return {};
+            });
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Urdu translation is unavailable.');
+            }
+
+            if (myRun !== run) return;
+
+            const translatedParts = data.parts || [];
+
+            if (translatedParts[0]) {
+                showUrdu(translatedParts[0]);
+            }
+
+            // Speak the translated question first.
+await serverVoice(translatedParts[0], myRun, false);
+
+// Then speak each Urdu option label followed by its translated option.
+for (let i = 1; i < translatedParts.length; i++) {
+    if (myRun !== run) return;
+
+    const label = URDU_LABELS[i - 1] || String(i);
+
+    await serverVoice(label, myRun, false);
+
+    if (myRun !== run) return;
+
+    await serverVoice(translatedParts[i], myRun, false);
+}
+        } else {
+            const parts = [question.question_text];
+
+            options.forEach(function (option, i) {
+                const label = LETTERS[i] || (i + 1);
+
+                parts.push(
+                    isUrdu(option.option_text)
+                        ? option.option_text
+                        : label + '. ' + option.option_text
+                );
+            });
+
+            for (let i = 0; i < parts.length; i++) {
+                if (myRun !== run) return;
+
+                if (parts[i]) {
+                    await say(String(parts[i]), myRun);
                 }
             }
         }
+
+        if (myRun === run) setState('idle');
+
+    } catch (error) {
+        if (myRun === run) {
+            setState('idle');
+            toast(error && error.message
+                ? error.message
+                : 'Could not read this aloud.');
+        }
+    }
+}
+
 
         syncToggle();
 
@@ -793,7 +851,17 @@
     function answeredCount() {
         return questions.filter(function (q) { return answers[q.id] !== undefined; }).length;
     }
+    function isAnswered(question) {
+    return question && answers[question.id] !== undefined &&
+        answers[question.id] !== null &&
+        answers[question.id] !== '';
+}
 
+function firstUnansweredIndex() {
+    return questions.findIndex(function (question) {
+        return !isAnswered(question);
+    });
+}
     function render() {
         const question = questions[index];
 
@@ -926,17 +994,50 @@
         if (button) goTo(Number(button.dataset.index));
     });
 
-    function goTo(newIndex) {
-        index = newIndex;
-        render();   // render() also stops any voice that is playing
-        byId('questionCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+   async function goTo(newIndex) {
+    if (newIndex < 0 || newIndex >= questions.length) return;
+
+    if (newIndex > index) {
+        await saveChain;
+
+        const unansweredIndex = firstUnansweredIndex();
+
+        if (unansweredIndex !== -1 && newIndex > unansweredIndex) {
+            toast('Please answer Question ' + (unansweredIndex + 1) + ' before proceeding.');
+            return;
+        }
+
+        if (!isAnswered(questions[index])) {
+            toast('Please select an answer before proceeding.');
+            return;
+        }
     }
+
+    index = newIndex;
+    render();
+
+    byId('questionCard').scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+    });
+}
 
     byId('prevBtn').addEventListener('click', function () { if (index > 0) goTo(index - 1); });
 
-    byId('nextBtn').addEventListener('click', function () {
-        if (index < questions.length - 1) goTo(index + 1); else openSubmitModal();
-    });
+    byId('nextBtn').addEventListener('click', async function () {
+    await saveChain;
+
+    if (!isAnswered(questions[index])) {
+        toast('Please select an answer before proceeding.');
+        return;
+    }
+
+    if (index < questions.length - 1) {
+        goTo(index + 1);
+    } else {
+        openSubmitModal();
+    }
+});
 
     byId('flagBtn').addEventListener('click', function () {
         const id = questions[index].id;
@@ -1004,20 +1105,38 @@
        Finishing
     --------------------------------------------------------------- */
 
-    function openSubmitModal() {
-                if (!Perm.can('submit_quizzes')) { toast('You do not have permission to finish quizzes.'); return; }
-        const unanswered = questions.length - answeredCount();
-        const flagged = flags.size;
-
-        let text = unanswered > 0
-            ? 'You have ' + unanswered + (unanswered === 1 ? ' question' : ' questions') + ' without an answer.'
-            : 'You answered every question.';
-
-        if (flagged > 0 && !isJunior()) text += ' ' + flagged + ' marked for review.';
-
-        byId('submitMessage').textContent = text + ' You cannot change your answers after finishing.';
-        bootstrap.Modal.getOrCreateInstance(byId('submitModal')).show();
+   function openSubmitModal() {
+    if (!Perm.can('submit_quizzes')) {
+        toast('You do not have permission to finish quizzes.');
+        return;
     }
+
+    const unanswered = questions.length - answeredCount();
+
+    if (unanswered > 0) {
+        toast('You still have ' + unanswered + ' unanswered questions. Please answer all questions before finishing.');
+        const firstOpen = firstUnansweredIndex();
+
+        if (firstOpen !== -1) {
+            goTo(firstOpen);
+        }
+
+        return;
+    }
+
+    const flagged = flags.size;
+
+    let text = 'You answered every question.';
+
+    if (flagged > 0 && !isJunior()) {
+        text += ' ' + flagged + ' marked for review.';
+    }
+
+    byId('submitMessage').textContent =
+        text + ' You cannot change your answers after finishing.';
+
+    bootstrap.Modal.getOrCreateInstance(byId('submitModal')).show();
+}
 
     async function submitQuiz(auto) {
         if (submitting) return;

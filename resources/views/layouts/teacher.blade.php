@@ -347,6 +347,7 @@
         <a href="/teacher/dashboard" class="{{ request()->is('teacher/dashboard') ? 'active' : '' }}">
             <i class="bi bi-grid-1x2-fill"></i> Dashboard
         </a>
+        
 
         <a href='/teacher/quizzes' data-permission="view_quizzes" class="{{ request()->is('teacher/quizzes') ? 'active' : '' }}">
             <i class="bi bi-journal-text"></i> My Quizzes
@@ -361,6 +362,13 @@
           >
       <i class="bi bi-bar-chart-line"></i> Results
   </a>
+
+  <a href="/teacher/ai-quiz/generator"
+   class="sidebar-link"
+   data-permission="create_quizzes">
+    <i class="bi bi-stars"></i>
+    <span>AI Quiz Generator</span>
+</a>
           <a href="#" id="sidebarProfileLink"
               class="{{ request()->is('teacher/profile*') ? 'active' : '' }}">
                 <i class="bi bi-person-circle"></i>

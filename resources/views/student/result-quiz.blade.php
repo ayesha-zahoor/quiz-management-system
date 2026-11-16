@@ -116,7 +116,16 @@
             <div class="rv-actions">
                 <a class="btn btn-institute px-4 py-2" href="{{ url('/student/results') }}"><i class="bi bi-graph-up-arrow me-2"></i>All my results</a>
                 <a class="rv-btn2" href="{{ url('/student/quizzes') }}"><i class="bi bi-journal-check"></i>Browse quizzes</a>
+                <a class="rv-btn2" href="{{ url('/student/review-answers/' . $quiz->id) }}">
+    <i class="bi bi-card-checklist"></i>
+    Review Answers
+</a>
+<button type="button" class="rv-btn2" id="rv-try-again" hidden>
+    <i class="bi bi-arrow-repeat"></i>
+    Try Again
+</button>
             </div>
+            <p id="rv-attempt-info" class="text-muted small mt-3 mb-0"></p>
         </div>
     </article>
 
@@ -160,7 +169,78 @@
             if (u.institute && u.institute.name) $('studentInstituteName').textContent = u.institute.name;
         } catch (e) { /* keep defaults */ }
     }
+    async function loadAttemptInfo() {
+    try {
+        const res = await fetch('/api/student/quizzes', { headers });
+        const json = await res.json();
 
+        if (!res.ok || json.success === false) return;
+
+        const quizzes = json.data?.quizzes || [];
+        const quiz = quizzes.find(q => Number(q.id) === {{ $quiz->id }});
+
+        if (!quiz) return;
+
+        const used = Number(quiz.attempts_used) || 0;
+        const remaining = Number(quiz.attempts_remaining) || 0;
+
+        $('rv-attempt-info').textContent =
+            `${used} of 3 attempts used. ${remaining} attempts remaining.`;
+
+        if (remaining > 0 && Perm.can('take_quizzes')) {
+            $('rv-try-again').hidden = false;
+        } else {
+            $('rv-try-again').hidden = true;
+
+            if (remaining <= 0) {
+                $('rv-attempt-info').textContent =
+                    'You have completed all 3 attempts for this quiz.';
+            }
+        }
+    } catch (error) {
+        console.error('Could not load attempt information:', error);
+    }
+}
+
+async function startPracticeAttempt() {
+    const button = $('rv-try-again');
+    button.disabled = true;
+    button.innerHTML = '<i class="bi bi-hourglass-split"></i> Opening...';
+
+    try {
+        const res = await fetch('/api/student/quizzes/{{ $quiz->id }}/start', {
+            method: 'POST',
+            headers: {
+                ...headers,
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+            },
+            credentials: 'same-origin'
+        });
+
+        const json = await res.json();
+
+        if (!res.ok || json.success === false) {
+            throw new Error(json.message || 'Unable to start another attempt.');
+        }
+
+        const attemptId = json.data?.attempt?.id
+            || json.attempt?.id
+            || json.data?.attempt_id
+            || json.attempt_id;
+
+        if (!attemptId) {
+            throw new Error('The attempt ID was not returned by the server.');
+        }
+
+        window.location.href = '/student/takeQuiz/' + attemptId;
+
+    } catch (error) {
+        alert(error.message);
+        button.disabled = false;
+        button.innerHTML = '<i class="bi bi-arrow-repeat"></i> Try Again';
+    }
+}
     async function loadResult() {
         $('rv').classList.add('is-loading');
         $('rv-alert').hidden = true;
@@ -224,16 +304,20 @@
     }
 
       $('rv-retry').addEventListener('click', loadResult);
-    loadUser();
+      $('rv-try-again').addEventListener('click', startPracticeAttempt);
+   loadUser();
 
-    Perm.gate('view_own_results', loadResult, function () {
-        $('rv').classList.remove('is-loading');
-        $('rv-retry').hidden = true;
-        $('rv-alert-text').textContent = 'You do not have permission to view results.';
-        $('rv-alert').hidden = false;
-        $('rv-verdict').textContent = 'No access';
-        $('rv-detail').textContent = 'Your account cannot view results.';
-    });
+Perm.gate('view_own_results', function () {
+    loadResult();
+    loadAttemptInfo();
+}, function () {
+    $('rv').classList.remove('is-loading');
+    $('rv-retry').hidden = true;
+    $('rv-alert-text').textContent = 'You do not have permission to view results.';
+    $('rv-alert').hidden = false;
+    $('rv-verdict').textContent = 'No access';
+    $('rv-detail').textContent = 'Your account cannot view results.';
+});
 })();
 </script>
 @endpush

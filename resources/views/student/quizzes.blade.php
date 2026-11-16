@@ -469,6 +469,22 @@ $(function () {
         if (quiz.attempt_status === 'in_progress') return 'in_progress';
         return 'todo';
     }
+    function attemptsInfoHtml(quiz) {
+    const used = Number(quiz.attempts_used) || 0;
+    const remaining = Number(quiz.attempts_remaining);
+
+    if (used === 0) return '';
+
+    if (remaining <= 0) {
+        return `<span class="jr-chip completed">
+                    <i class="bi bi-check-circle"></i> 3 of 3 attempts used
+                </span>`;
+    }
+
+    return `<span class="jr-chip">
+                <i class="bi bi-arrow-repeat"></i> ${remaining} practice ${remaining === 1 ? 'attempt' : 'attempts'} left
+            </span>`;
+}
 
     function showMessage(text, isError) {
         $('#quizPageMessage').text(text).toggleClass('error', !!isError).removeClass('d-none');
@@ -592,6 +608,7 @@ $(function () {
                 <div class="jr-chips">
                     <span class="jr-chip"><i class="bi bi-clock"></i> ${Number(quiz.time_limit_minutes) || 0} min</span>
                     <span class="jr-chip ${status}"><i class="bi ${chipIcon}"></i> ${chipText}</span>
+                    ${attemptsInfoHtml(quiz)}
                 </div>
 
                                 ${actionHtml(quiz)}
@@ -627,6 +644,9 @@ $(function () {
                 <div class="qmeta">
                     <span><i class="bi bi-clock"></i> ${Number(quiz.time_limit_minutes) || 0} minutes</span>
                     <span><i class="bi bi-award"></i> ${Number(quiz.total_marks) || 0} marks</span>
+                    ${Number(quiz.attempts_used) > 0
+    ? `<span><i class="bi bi-arrow-repeat"></i> ${Number(quiz.attempts_remaining) || 0} attempts remaining</span>`
+    : ''}
                 </div>
 
                 <span class="qpill ${status}">${statusText}</span>

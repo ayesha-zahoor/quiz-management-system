@@ -574,9 +574,9 @@
             </div>
 
             <div class="topbar-right">
-                <button type="button" class="topbar-icon-btn" id="notificationBtn" aria-label="Notifications">
+                <!-- <button type="button" class="topbar-icon-btn" id="notificationBtn" aria-label="Notifications">
                     <i class="bi bi-bell"></i>
-                </button>
+                </button> -->
 
                 <div class="topbar-profile">
                     <div class="topbar-avatar" id="topbarAvatar">

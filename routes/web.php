@@ -86,3 +86,14 @@ Route::view('/superAdmin/individual-permissions', 'superAdmin.individual-permiss
 Route::view('/forgot-password', 'auth.forgot-password');
 Route::view('/verify-otp','auth.verify-otp');
 Route::view('/reset-password', 'auth.reset-password');
+Route::view('/teacher/ai-quiz/generator', 'teacher.ai-quiz-generator')
+    ->name('teacher.ai-quiz.generator');
+
+Route::get('/teacher/ai-quiz/review/{generation}', function ($generation) {
+    return view('teacher.ai-quiz-review', compact('generation'));
+})->whereNumber('generation')
+    ->name('teacher.ai-quiz.review');
+
+Route::get('/student/review-answers/{quiz}', function (Quiz $quiz) {
+    return view('student.review-answers', compact('quiz'));
+});

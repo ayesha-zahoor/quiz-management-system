@@ -65,33 +65,85 @@ class SpeechController extends Controller
             'text'    => $text,
         ]);
     }
+      public function translateBatch(Request $request)
+{
+    $data = $request->validate([
+        'parts' => 'required|array|min:2|max:5',
+        'parts.*' => 'required|string|max:1500',
+    ]);
 
-    // English -> Urdu text (cached forever, so each sentence is translated once)
-    private function translateToUrdu(string $text): string
-    {
-        return Cache::rememberForever('translate_ur_' . md5($text), function () use ($text) {
-            $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
-                ->timeout(15)
-                ->get('https://translate.googleapis.com/translate_a/single', [
-                    'client' => 'gtx',
-                    'sl'     => 'auto',
-                    'tl'     => 'ur',
-                    'dt'     => 't',
-                    'q'      => $text,
-                ]);
+    try {
+        $translatedParts = $this->translatePartsToUrdu(
+            array_values($data['parts'])
+        );
 
-            $response->throw();
+        return response()->json([
+            'success' => true,
+            'parts' => $translatedParts,
+        ]);
 
-            // The answer is a nested list: [[ [translated, original, ...], ... ], ...]
-            $translated = collect($response->json('0') ?? [])->pluck(0)->filter()->implode('');
+    } catch (\Throwable $e) {
+        \Log::error('Batch Urdu translation failed: ' . $e->getMessage());
 
-            if ($translated === '') {
-                throw new \RuntimeException('Empty translation.');
-            }
-
-            return $translated;
-        });
+        return response()->json([
+            'success' => false,
+            'message' => 'Urdu translation is unavailable right now.',
+        ], 502);
     }
+}
+    // English -> Urdu text (cached forever, so each sentence is translated once)
+   private function translateToUrdu(string $text): string
+{
+    return $this->translatePartsToUrdu([$text])[0];
+}
+
+private function translatePartsToUrdu(array $parts): array
+{
+    $cacheKey = 'translate_ur_batch_' . md5(
+        json_encode($parts, JSON_UNESCAPED_UNICODE)
+    );
+
+    return Cache::rememberForever($cacheKey, function () use ($parts) {
+
+        $input = json_encode(
+            $parts,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+
+        $prompt = <<<PROMPT
+Translate every item in the following JSON array into natural Urdu.
+
+Rules:
+1. Return exactly the same number of items.
+2. Preserve the original order.
+3. Translate the question and answer options accurately.
+4. Keep numbers and mathematical values unchanged.
+5. Do not add explanations or extra text.
+6. Return valid JSON in this exact format:
+{"parts":["Urdu translation 1","Urdu translation 2"]}
+
+Input:
+{$input}
+PROMPT;
+
+        $result = app(\App\Services\AI\GeminiService::class)
+            ->generateJson($prompt);
+
+        $translated = $result['parts'] ?? null;
+
+        if (!is_array($translated) || count($translated) !== count($parts)) {
+            throw new \RuntimeException('Invalid translated parts returned by Gemini.');
+        }
+
+        foreach ($translated as $part) {
+            if (!is_string($part) || trim($part) === '') {
+                throw new \RuntimeException('Gemini returned an empty translation.');
+            }
+        }
+
+        return array_map('trim', $translated);
+    });
+}
 
     // Urdu text -> MP3 bytes. Google reads about 200 characters per request, so long text is sent in pieces.
     private function speechAudio(string $text): string

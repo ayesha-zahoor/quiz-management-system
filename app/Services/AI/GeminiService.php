@@ -24,7 +24,8 @@ class GeminiService
             $generationConfig['responseMimeType'] = 'application/json';
         }
 
-        $response = Http::timeout(120)
+        $response = Http::connectTimeout(30)
+    ->timeout(120)
             ->withHeaders([
                 'x-goog-api-key' => $apiKey,
             ])

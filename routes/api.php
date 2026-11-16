@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Student\StudentAnswerController;
 use App\Http\Controllers\Api\Student\SpeechController;
 use App\Http\Controllers\Api\Student\Studentprofilecontroller;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
+use App\Http\Controllers\Api\Teacher\AIQuizGenerationController;
 
 Route::post('/forgot-password', [
     ForgotPasswordController::class,
@@ -173,6 +174,8 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::middleware(['auth:sanctum', 'teacher'])->group(function () {
+    Route::get('/teacher/ai-quiz/assignments', [AIQuizGenerationController::class, 'assignments'])
+    ->middleware('permission:create_quizzes');
     Route::get('/teacher/quizzes', [QuizController::class, 'index'])
         ->middleware('permission:view_quizzes');
     Route::post('/teacher/quizzes', [QuizController::class, 'store'])
@@ -187,7 +190,6 @@ Route::middleware(['auth:sanctum', 'teacher'])->group(function () {
         ->middleware('permission:publish_quizzes');
     Route::put('/teacher/quizzes/{quiz}/unpublish', [QuizController::class, 'unpublish'])
         ->middleware('permission:unpublish_quizzes');
-
     Route::post('/teacher/quizzes/{quiz}/questions', [QuestionController::class, 'store'])
         ->middleware('permission:create_questions');
     Route::get('/teacher/quizzes/{quiz}/questions', [QuestionController::class, 'index'])
@@ -214,6 +216,33 @@ Route::middleware(['auth:sanctum', 'teacher'])->group(function () {
         ->middleware('permission:view_results');
     Route::get('/teacher/results/{quiz}', [TeacherResultController::class, 'show'])
         ->middleware('permission:view_results');
+        Route::post('/teacher/ai-quiz/generate', [AIQuizGenerationController::class, 'generate'])
+    ->middleware('permission:create_quizzes');
+
+Route::get('/teacher/ai-quiz/{generation}', [AIQuizGenerationController::class, 'show'])
+    ->middleware('permission:view_quizzes');
+
+Route::delete('/teacher/ai-quiz/{generation}', [AIQuizGenerationController::class, 'destroy'])
+    ->middleware('permission:delete_quizzes');
+    Route::put('/teacher/ai-quiz/{generation}/questions/{question}', [AIQuizGenerationController::class, 'updateQuestion'])
+    ->middleware('permission:create_quizzes');
+    Route::post(
+    '/teacher/ai-quiz/{generation}/questions/{question}/regenerate',
+    [AIQuizGenerationController::class, 'regenerateQuestion']
+)->middleware('permission:create_quizzes');
+
+Route::delete('/teacher/ai-quiz/{generation}/questions/{question}', [AIQuizGenerationController::class, 'deleteQuestion'])
+    ->middleware('permission:delete_quizzes');
+    Route::post('/teacher/ai-quiz/{generation}/approve', [AIQuizGenerationController::class, 'approve'])
+    ->middleware('permission:create_quizzes');
+    Route::put(
+    '/teacher/ai-quiz/{generation}/questions/{question}/selection',
+    [AIQuizGenerationController::class, 'updateQuestionSelection']
+)->middleware('permission:create_quizzes');
+Route::post(
+    '/teacher/ai-quiz/{generation}/add-questions',
+    [AIQuizGenerationController::class, 'addQuestions']
+)->middleware('permission:create_quizzes');
 });
 
 Route::middleware(['auth:sanctum', 'student'])->group(function () {
@@ -231,6 +260,10 @@ Route::middleware(['auth:sanctum', 'student'])->group(function () {
         ->middleware('permission:take_quizzes');
 
     Route::post('/student/speech', [SpeechController::class, 'speak']);
+    Route::post('/student/speech/translate-batch', [
+    SpeechController::class,
+    'translateBatch'
+]);
     Route::get('/student/profile', [Studentprofilecontroller::class, 'show']);
     Route::post('/student/profile', [Studentprofilecontroller::class, 'update']);
     Route::put('/student/profile/password', [Studentprofilecontroller::class, 'updatePassword']);

@@ -131,7 +131,7 @@
                 </svg>
                 <div class="sd-ring-center">
                     <div class="sd-ring-pct"><span id="sd-pct">0</span>%</div>
-                    <div class="sd-ring-sub">completed</div>
+                    <div class="sd-ring-sub">score earned</div>
                 </div>
             </div>
             <div class="sd-legend">
@@ -159,125 +159,218 @@
 </div>
 
 <script>
+
 (function () {
     const API_URL = "/api/student/dashboard";
-    const ME_URL  = "/api/me";
-    const token   = localStorage.getItem('api_token');
-    const CIRC    = 2 * Math.PI * 52; // ring circumference
+    const ME_URL = "/api/me";
+    const token = localStorage.getItem('api_token');
+    const CIRC = 2 * Math.PI * 52;
 
     const $ = (id) => document.getElementById(id);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const headers = {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+    };
 
-    // ---- Header: date + greeting (no network needed) ----
+    if (token) {
+        headers['Authorization'] = 'Bearer ' + token;
+    }
+
     const now = new Date();
     const hour = now.getHours();
-    $('sd-greeting').textContent = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-    $('sd-date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
-    // ---- Count-up animation ----
+    $('sd-greeting').textContent =
+        hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+
+    $('sd-date').textContent = now.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric'
+    });
+
     function countUp(el, to) {
-        if (reduceMotion || to === 0) { el.textContent = to; return; }
-        const start = performance.now(), dur = 700;
-        (function tick(t) {
-            const p = Math.min((t - start) / dur, 1);
-            el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
-            if (p < 1) requestAnimationFrame(tick);
+        if (reduceMotion || to === 0) {
+            el.textContent = to;
+            return;
+        }
+
+        const start = performance.now();
+        const duration = 700;
+
+        (function tick(time) {
+            const progress = Math.min((time - start) / duration, 1);
+            el.textContent = Math.round(to * (1 - Math.pow(1 - progress, 3)));
+
+            if (progress < 1) {
+                requestAnimationFrame(tick);
+            }
         })(start);
     }
 
-    // ---- Top-right name, avatar, institute ----
     async function loadUser() {
         try {
             const res = await fetch(ME_URL, { headers });
+
             if (!res.ok) return;
+
             const json = await res.json();
-            const u = json.user || json.data || json;
-            const name = u && u.name;
-            if (!name) return;
-            $('studentDisplayName').textContent = name;
-            $('studentAvatarInitials').textContent = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-            $('sd-name').textContent = ', ' + name.split(' ')[0];
-            if (u.institute && u.institute.name) $('studentInstituteName').textContent = u.institute.name;
-        } catch (e) { /* keep defaults */ }
+            const user = json.user || json.data || json;
+
+            if (!user || !user.name) return;
+
+            $('studentDisplayName').textContent = user.name;
+
+            $('studentAvatarInitials').textContent = user.name
+                .split(' ')
+                .map(word => word[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase();
+
+            $('sd-name').textContent = ', ' + user.name.split(' ')[0];
+
+            if (user.institute && user.institute.name) {
+                $('studentInstituteName').textContent = user.institute.name;
+            }
+        } catch (error) {
+            // Keep the existing header defaults.
+        }
     }
 
-    // ---- "Next step" card changes with the student's situation ----
-    function setNext(d) {
-        const plural = (n, a, b) => n === 1 ? a : b;
-        let icon, title, text, label;
-        if (d.in_progress_attempts > 0) {
-            icon = 'bi-hourglass-split'; label = 'Resume quizzes';
-            title = 'Pick up where you left off';
-            text = 'You have ' + d.in_progress_attempts + ' unfinished ' + plural(d.in_progress_attempts, 'quiz', 'quizzes') + '. Finish ' + plural(d.in_progress_attempts, 'it', 'them') + ' to see your results.';
-        } else if (d.available_quizzes > 0) {
-            icon = 'bi-lightning-charge'; label = 'Start a quiz';
+    function setNext(data) {
+        let icon;
+        let title;
+        let description;
+        let label;
+        let destination;
+
+        if (data.in_progress_attempts > 0) {
+            icon = 'bi-hourglass-split';
+            title = 'Continue your quiz';
+            description = 'You have ' + data.in_progress_attempts +
+                ' unfinished quiz' +
+                (data.in_progress_attempts === 1 ? '' : 'zes') +
+                '. Resume and complete ' +
+                (data.in_progress_attempts === 1 ? 'it' : 'them') + '.';
+            label = 'Resume quiz';
+            destination = "{{ url('/student/quizzes') }}";
+
+        } else if (data.available_quizzes > 0) {
+            icon = 'bi-lightning-charge';
             title = 'New quizzes are waiting';
-            text = d.available_quizzes + ' ' + plural(d.available_quizzes, 'quiz is', 'quizzes are') + ' available for you right now.';
+            description = data.available_quizzes +
+                (data.available_quizzes === 1
+                    ? ' quiz is available for you right now.'
+                    : ' quizzes are available for you right now.');
+            label = 'Start a quiz';
+            destination = "{{ url('/student/quizzes') }}";
+
         } else {
-            icon = 'bi-patch-check'; label = 'View my quizzes';
+            icon = 'bi-patch-check';
             title = 'You are all caught up';
-            text = 'Nothing is pending. New quizzes from your teachers will show up here.';
+            description = 'You have no pending quizzes right now. New quizzes from your teachers will appear here.';
+            label = 'View my results';
+            destination = "{{ url('/student/results') }}";
         }
+
         $('sd-next-icon').className = 'bi ' + icon;
         $('sd-next-title').textContent = title;
-        $('sd-next-text').textContent = text;
+        $('sd-next-text').textContent = description;
         $('sd-next-label').textContent = label;
+        $('sd-next-btn').href = destination;
     }
 
-    // ---- Main data ----
     async function loadDashboard() {
         $('sd').classList.add('is-loading');
         $('sd-alert').hidden = true;
+
         try {
-            const res  = await fetch(API_URL, { headers, credentials: 'same-origin' });
-            const json = await res.json().catch(() => ({}));
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || (res.status === 401
-                    ? 'You are not logged in. Please log in again.'
-                    : 'Could not load your dashboard.'));
-            }
-
-            const d = json.data;
-            $('sd').classList.remove('is-loading');
-
-            countUp($('sd-available'), d.available_quizzes);
-            countUp($('sd-total'),     d.total_attempts);
-            countUp($('sd-completed'), d.completed_attempts);
-            countUp($('sd-progress'),  d.in_progress_attempts);
-            $('sd-leg-done').textContent = d.completed_attempts;
-            $('sd-leg-open').textContent = d.in_progress_attempts;
-
-            // Ring
-            const total = d.total_attempts;
-            const doneFrac = total > 0 ? d.completed_attempts / total : 0;
-            const openFrac = total > 0 ? d.in_progress_attempts / total : 0;
-            const doneLen = CIRC * doneFrac, openLen = CIRC * openFrac;
-            $('sd-pct').textContent = Math.round(doneFrac * 100);
-            $('sd-summary').textContent = total === 0
-                ? 'No attempts yet. Your first quiz will show up here.'
-                : 'You finished ' + d.completed_attempts + ' of ' + total + ' attempts.';
-
-            const open = $('sd-arc-open');
-            open.style.strokeDashoffset = -doneLen;       // open arc starts where done arc ends
-            requestAnimationFrame(() => {
-                $('sd-arc-done').setAttribute('stroke-dasharray', doneLen + ' ' + CIRC);
-                open.setAttribute('stroke-dasharray', openLen + ' ' + CIRC);
+            const response = await fetch(API_URL, {
+                headers,
+                credentials: 'same-origin'
             });
 
-            setNext(d);
-        } catch (err) {
+            const json = await response.json().catch(() => ({}));
+
+            if (!response.ok || !json.success) {
+                throw new Error(
+                    json.message ||
+                    (response.status === 401
+                        ? 'You are not logged in. Please log in again.'
+                        : 'Could not load your dashboard.')
+                );
+            }
+
+            const data = json.data;
+
             $('sd').classList.remove('is-loading');
-            $('sd-alert-text').textContent = err.message;
+
+            countUp($('sd-available'), Number(data.available_quizzes || 0));
+            countUp($('sd-total'), Number(data.total_attempts || 0));
+            countUp($('sd-completed'), Number(data.completed_attempts || 0));
+            countUp($('sd-progress'), Number(data.in_progress_attempts || 0));
+
+            $('sd-leg-done').textContent = data.completed_attempts;
+            $('sd-leg-open').textContent = data.in_progress_attempts;
+
+            const percentage = Math.min(
+                100,
+                Math.max(0, Number(data.score_percentage || 0))
+            );
+
+            const doneLength = CIRC * percentage / 100;
+            const remainingLength = CIRC - doneLength;
+
+            $('sd-pct').textContent = Number.isInteger(percentage)
+                ? percentage
+                : percentage.toFixed(1);
+
+            if (Number(data.possible_marks || 0) > 0) {
+                $('sd-summary').textContent =
+                    'You earned ' + data.earned_marks + ' out of ' +
+                    data.possible_marks + ' marks.';
+            } else {
+                $('sd-summary').textContent =
+                    'Complete a quiz to see your score here.';
+            }
+
+            const completedArc = $('sd-arc-done');
+            const remainingArc = $('sd-arc-open');
+
+            completedArc.style.strokeDashoffset = 0;
+            remainingArc.style.strokeDashoffset = -doneLength;
+
+            requestAnimationFrame(() => {
+                completedArc.setAttribute(
+                    'stroke-dasharray',
+                    doneLength + ' ' + CIRC
+                );
+
+                remainingArc.setAttribute(
+                    'stroke-dasharray',
+                    remainingLength + ' ' + CIRC
+                );
+            });
+
+            setNext(data);
+
+        } catch (error) {
+            $('sd').classList.remove('is-loading');
+
+            $('sd-alert-text').textContent = error.message;
             $('sd-alert').hidden = false;
+
             $('sd-next-title').textContent = 'Could not load your activity';
-            $('sd-next-text').textContent = 'You can still open your quizzes from here.';
-            $('sd-summary').textContent = 'Progress is unavailable right now.';
+            $('sd-next-text').textContent =
+                'You can still open your quizzes from here.';
+            $('sd-summary').textContent =
+                'Progress is unavailable right now.';
         }
     }
 
     $('sd-retry').addEventListener('click', loadDashboard);
+
     loadUser();
     loadDashboard();
 })();
