@@ -578,6 +578,7 @@
                     <i class="bi bi-bell"></i>
                 </button> -->
 
+                
                 <div class="topbar-profile">
                     <div class="topbar-avatar" id="topbarAvatar">
                         <span id="avatarInitials">SA</span>
