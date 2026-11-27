@@ -42,7 +42,7 @@ class InstituteController extends Controller
     //         'license_expires_at' => 'nullable|date',
     //         'status' => 'nullable|in:active,suspended,expired',
     //         'email' => 'nullable|unique:institutes,email',
-    //         'Contact' => 'nullable|numeric',
+    //         'phone' => 'nullable|numeric',
     //         'address' => 'nullable|string',
 
     //     ]);
@@ -59,7 +59,7 @@ class InstituteController extends Controller
     //         $institute = Institute::create([
     //             'name' => $validated['name'],
     //             'logo' => $logoPath,
-    //             'Contact' => $validated['Contact'],
+    //             'phone' => $validated['phone'],
     //             'email' => $validated['email'],
     //             'address' => $validated['address'],
     //             'license_key' => $validated['license_key']
@@ -92,7 +92,7 @@ public function store(Request $request)
     $validated = $request->validate([
         'name' => 'required|string|max:255',
         'email' => 'nullable|email|max:255|unique:institutes,email',
-        'Contact' => 'nullable|numeric',
+        'phone' => 'nullable|numeric',
         'address' => 'nullable|string',
         'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         'license_key' => 'nullable|string|max:100|unique:institutes,license_key',
@@ -129,7 +129,7 @@ public function store(Request $request)
         $institute = Institute::create([
             'name' => $validated['name'],
             'email' => $validated['email'] ?? null,
-            'Contact' => $validated['Contact'] ?? null,
+            'phone' => $validated['phone'] ?? null,
             'address' => $validated['address'] ?? null,
             'logo' => $logoPath,
             'license_key' => $validated['license_key']
@@ -198,6 +198,7 @@ public function store(Request $request)
     return view('superAdmin.edit',compact(['editInstitute','editInstituteConfig','admin']));
   }
     public function update(Request $request,String $id)
+
     {
         $updateInstitute = Institute::where('id',$id)->findOrFail($id);
          $admin = User::where('institute_id',$id)
@@ -214,7 +215,7 @@ public function store(Request $request)
                 'max:255',
                 Rule::unique('institutes', 'email')->ignore($updateInstitute->id),
             ],
-        'Contact' => 'nullable|numeric',
+        'phone' => 'nullable|numeric',
         'address' => 'nullable|string',
         'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         'license_key' => [
@@ -263,7 +264,7 @@ public function store(Request $request)
        $updateInstitute->update([
             'name' => $validated['name'],
             'email' => $validated['email'] ?? null,
-            'Contact' => $validated['Contact'] ?? null,
+            'phone' => $validated['phone'] ?? null,
             'address' => $validated['address'] ?? null,
             'logo' => $logoPath,
             'license_key' => $validated['license_key']

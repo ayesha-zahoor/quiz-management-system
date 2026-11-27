@@ -53,7 +53,7 @@
 </form>
 
 <div class="forgot-footer">
-    <a href="/login" class="back-link">
+    <a href="/" class="back-link">
         <i class="bi bi-arrow-left"></i>
         Back to Login
     </a>

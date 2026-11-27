@@ -519,6 +519,13 @@
         if (status === 'suspended') return 'status-warning';
         return 'status-danger';
     }
+    // Expired licenses are never shown as active (a manual suspension stays a suspension)
+function effectiveStatus(i) {
+    if (i.status === 'suspended') return 'suspended';
+    const d = daysLeft(i.license_expires_at);
+    if (d !== null && d < 0) return 'expired';
+    return i.status;
+}
 
     function countUp(selector, target) {
         const el = document.querySelector(selector);
@@ -545,7 +552,7 @@
             const admin = (i.users || []).find(u => u.role_id == 2);
             const hay = [i.name, i.email, i.Contact, i.address, admin && admin.name, admin && admin.email]
                 .join(' ').toLowerCase();
-            return (!q || hay.includes(q)) && (!status || i.status === status);
+           return (!q || hay.includes(q)) && (!status || effectiveStatus(i) === status);
         });
 
         if (!allInstitutes.length) {
@@ -593,7 +600,7 @@
                 </td>
 
                 <td>
-                    <div class="contact-line"><i class="bi bi-telephone"></i> ${esc(institute.Contact) || '—'}</div>
+                   <div class="contact-line"><i class="bi bi-telephone"></i> ${esc(institute.phone) || '—'}</div>
                     <div class="contact-line"><i class="bi bi-geo-alt"></i> ${esc(institute.address) || '—'}</div>
                 </td>
 
@@ -614,7 +621,7 @@
                     ${institute.license_expires_at ? `<span class="license-note">${formatDate(institute.license_expires_at)}</span>` : ''}
                 </td>
 
-                <td><span class="status-badge ${statusClass(institute.status)}">${esc(institute.status)}</span></td>
+                <td><span class="status-badge ${statusClass(effectiveStatus(institute))}">${esc(effectiveStatus(institute))}</span></td>
 
                 <td class="text-end">
                     <a href="/superAdmin/edit/${institute.id}" class="btn btn-warning">
@@ -889,8 +896,8 @@
                 document.getElementById('profileLink').href = '/super-admin/profile/' + response.admin.id;
             }
 
-            const active   = allInstitutes.filter(i => i.status === 'active').length;
-            const inactive = allInstitutes.filter(i => i.status !== 'active').length;
+            const active   = allInstitutes.filter(i => effectiveStatus(i) === 'active').length;
+            const inactive = allInstitutes.filter(i => effectiveStatus(i) !== 'active').length;
             const expiring = allInstitutes.filter(function (i) {
                 const d = daysLeft(i.license_expires_at);
                 return d !== null && d >= 0 && d <= 30;

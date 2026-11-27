@@ -28,7 +28,7 @@ class SystemAdminSeeder extends Seeder
                 'name' => env('ADMIN_NAME', 'System Admin'),
                 'role_id' => $role->id,
                 'password' => Hash::make($adminPassword),
-                'email_verified_at' => now(),
+                // 'email_verified_at' => now(),
             ],
         );
     }

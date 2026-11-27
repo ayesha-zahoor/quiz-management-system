@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Institute extends Model
 {
-    protected $fillable = ['name', 'license_key', 'license_expires_at', 'status','logo','email','Contact','address'];
+    protected $fillable = ['name', 'license_key', 'license_expires_at', 'status','logo','email','phone','address'];
 
     protected function casts(): array
     {

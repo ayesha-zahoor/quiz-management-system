@@ -2,7 +2,13 @@
 @section('user-role', 'Platform Administrator')
 @section('page-title', 'Update Institute')
 @section('page-description', 'Edit the institute details, its administrator and its colors.')
-
+@php
+    $effStatus = ($editInstitute->status !== 'suspended'
+        && $editInstitute->license_expires_at
+        && \Carbon\Carbon::parse($editInstitute->license_expires_at)->isPast())
+        ? 'expired'
+        : $editInstitute->status;
+@endphp
 @section('sidebar')
     <div class="sidebar-section-label">Main</div>
 
@@ -62,11 +68,11 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="Contact" class="form-label">Contact number</label>
-                        <input type="text" class="form-control" id="Contact" name="Contact"
-                               value="{{ $editInstitute->Contact }}" placeholder="03001234567">
-                        <div id="ContactError" class="field-error"></div>
-                    </div>
+    <label for="phone" class="form-label">Contact number</label>
+    <input type="text" class="form-control" id="phone" name="phone"
+           value="{{ $editInstitute->phone }}" placeholder="03001234567">
+    <div id="phoneError" class="field-error"></div>
+</div>
 
                     <div class="col-md-6">
                         <label for="address" class="form-label">Address</label>
@@ -82,39 +88,39 @@
                         <div id="licenseKeyError" class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-                        <label for="license_expires_at" class="form-label">License expiry</label>
-                        <input type="date" class="form-control" id="license_expires_at" name="license_expires_at"
-                               value="{{ $editInstitute->license_expires_at }}">
-                        <div id="licenseExpiryError" class="field-error"></div>
-                    </div>
+                  <div class="col-md-6">
+    <label for="license_expires_at" class="form-label">License expiry</label>
+    <input type="date" class="form-control" id="license_expires_at" name="license_expires_at"
+           value="{{ $editInstitute->license_expires_at ? \Carbon\Carbon::parse($editInstitute->license_expires_at)->format('Y-m-d') : '' }}">
+    <div id="licenseExpiryError" class="field-error"></div>
+</div>
 
                     <div class="col-md-6">
                         <label for="status" class="form-label">Status</label>
-                        <select class="form-select" id="status" name="status">
-                            <option value="active" {{ $editInstitute->status === 'active' ? 'selected' : '' }}>Active</option>
-                            <option value="suspended" {{ $editInstitute->status === 'suspended' ? 'selected' : '' }}>Suspended</option>
-                            <option value="expired" {{ $editInstitute->status === 'expired' ? 'selected' : '' }}>Expired</option>
-                        </select>
+                      <select class="form-select" id="status" name="status">
+    <option value="active" {{ $effStatus === 'active' ? 'selected' : '' }}>Active</option>
+    <option value="suspended" {{ $effStatus === 'suspended' ? 'selected' : '' }}>Suspended</option>
+    <option value="expired" {{ $effStatus === 'expired' ? 'selected' : '' }}>Expired</option>
+</select>
                         <div id="statusError" class="field-error"></div>
                     </div>
 
                     <div class="col-md-6">
-                        <label for="logo" class="form-label">Institute logo</label>
+    <label for="logo" class="form-label">Institute logo</label>
 
-                        @if($editInstitute->logo)
-                            <div class="current-file">
-                                <img src="{{ asset('storage/'.$editInstitute->logo) }}" alt="Institute logo">
-                                <div>
-                                    <strong>Current logo</strong>
-                                    <small>Choose a new file to replace it.</small>
-                                </div>
-                            </div>
-                        @endif
+    <div class="current-file" id="logoBox" @if(!$editInstitute->logo) style="display:none" @endif>
+        <img id="logoImg"
+             src="{{ $editInstitute->logo ? asset('storage/'.$editInstitute->logo) : '' }}"
+             alt="Institute logo">
+        <div>
+            <strong id="logoTitle">Current logo</strong>
+            <small id="logoHint">Choose a new file to replace it.</small>
+        </div>
+    </div>
 
-                        <input type="file" class="form-control" id="logo" name="logo" accept=".jpg,.jpeg,.png,.webp">
-                        <div id="logoError" class="field-error"></div>
-                    </div>
+    <input type="file" class="form-control" id="logo" name="logo" accept=".jpg,.jpeg,.png,.webp">
+    <div id="logoError" class="field-error"></div>
+</div>
 
                 </div>
             </section>
@@ -145,36 +151,46 @@
                         <div id="adminEmailError" class="field-error"></div>
                     </div>
 
-                    <div class="col-md-6">
-                        <label for="admin_password" class="form-label">Admin password <span class="req">*</span></label>
-                        <input type="password" class="form-control" id="admin_password" name="admin_password"
-                               placeholder="Minimum 8 characters">
-                        <div id="adminPasswordError" class="field-error"></div>
-                    </div>
+                   <div class="col-md-6">
+    <label for="admin_password" class="form-label">New admin password</label>
+    <div class="password-field">
+        <input type="password" class="form-control" id="admin_password" name="admin_password"
+               placeholder="Leave blank to keep the current password" autocomplete="new-password">
+        <button type="button" class="toggle-password" data-target="admin_password" aria-label="Show password">
+            <i class="bi bi-eye"></i>
+        </button>
+    </div>
+    <div id="adminPasswordError" class="field-error"></div>
+</div>
 
-                    <div class="col-md-6">
-                        <label for="admin_password_confirmation" class="form-label">Confirm password <span class="req">*</span></label>
-                        <input type="password" class="form-control" id="admin_password_confirmation" name="admin_password_confirmation"
-                               placeholder="Confirm password">
-                        <div id="adminPasswordConfirmationError" class="field-error"></div>
-                    </div>
+<div class="col-md-6">
+    <label for="admin_password_confirmation" class="form-label">Confirm new password</label>
+    <div class="password-field">
+        <input type="password" class="form-control" id="admin_password_confirmation" name="admin_password_confirmation"
+               placeholder="Repeat the new password" autocomplete="new-password">
+        <button type="button" class="toggle-password" data-target="admin_password_confirmation" aria-label="Show password">
+            <i class="bi bi-eye"></i>
+        </button>
+    </div>
+    <div id="adminPasswordConfirmationError" class="field-error"></div>
+</div>
 
-                    <div class="col-md-6">
-                        <label for="admin_profile_image" class="form-label">Admin profile image</label>
+                   <div class="col-md-6">
+    <label for="admin_profile_image" class="form-label">Admin profile image</label>
 
-                        @if($admin->profile_image)
-                            <div class="current-file">
-                                <img src="{{ asset('storage/'.$admin->profile_image) }}" alt="Admin profile image" class="round">
-                                <div>
-                                    <strong>Current photo</strong>
-                                    <small>Choose a new file to replace it.</small>
-                                </div>
-                            </div>
-                        @endif
+    <div class="current-file" id="adminPhotoBox" @if(!$admin->profile_image) style="display:none" @endif>
+        <img id="adminPhotoImg"
+             src="{{ $admin->profile_image ? asset('storage/'.$admin->profile_image) : '' }}"
+             alt="Admin profile image" class="round">
+        <div>
+            <strong id="adminPhotoTitle">Current photo</strong>
+            <small id="adminPhotoHint">Choose a new file to replace it.</small>
+        </div>
+    </div>
 
-                        <input type="file" class="form-control" id="admin_profile_image" name="admin_profile_image" accept=".jpg,.jpeg,.png,.webp">
-                        <div id="adminProfileImageError" class="field-error"></div>
-                    </div>
+    <input type="file" class="form-control" id="admin_profile_image" name="admin_profile_image" accept=".jpg,.jpeg,.png,.webp">
+    <div id="adminProfileImageError" class="field-error"></div>
+</div>
 
                 </div>
             </section>
@@ -280,7 +296,7 @@
                     <div class="pv-rows">
                         <div class="pv-row">
                             <span class="pv-label">Status</span>
-                            <span class="pv-pill {{ $editInstitute->status }}">{{ ucfirst($editInstitute->status) }}</span>
+                            <span class="pv-pill {{ $effStatus }}">{{ ucfirst($effStatus) }}</span>
                         </div>
                         <div class="pv-row">
                             <span class="pv-label">License expiry</span>
@@ -298,19 +314,19 @@
                     </div>
 
                     <div class="pv-admin">
-                        <div class="pv-admin-avatar">
-                            @if($admin->profile_image)
-                                <img src="{{ asset('storage/'.$admin->profile_image) }}" alt="">
-                            @else
-                                {{ strtoupper(mb_substr($admin->name ?? '?', 0, 1)) }}
-                            @endif
-                        </div>
-                        <div class="pv-admin-info">
-                            <span class="pv-label">Administrator</span>
-                            <strong>{{ $admin->name }}</strong>
-                            <small>{{ $admin->email }}</small>
-                        </div>
-                    </div>
+    <div class="pv-admin-avatar" id="pvAdminAvatar">
+        @if($admin->profile_image)
+            <img src="{{ asset('storage/'.$admin->profile_image) }}" alt="">
+        @else
+            {{ strtoupper(mb_substr($admin->name ?? '?', 0, 1)) }}
+        @endif
+    </div>
+    <div class="pv-admin-info">
+        <span class="pv-label">Administrator</span>
+        <strong>{{ $admin->name }}</strong>
+        <small>{{ $admin->email }}</small>
+    </div>
+</div>
                 </div>
 
                 <div class="side-card info-card">
@@ -345,6 +361,27 @@
 
 @push('styles')
 <style>
+    /* Password show/hide */
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 44px; }
+.toggle-password {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 42px;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--slate);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+.toggle-password:hover { color: var(--navy); }
+.toggle-password:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; border-radius: 8px; }
     .page-top { margin-bottom: 18px; }
 
     .back-link {
@@ -641,9 +678,9 @@
     }
     .swatch-presets .preset:hover { transform: scale(1.2); }
 
-    @media (max-width: 1199.98px) {
-        .sticky-col { position: static; } }
-    }
+   @media (max-width: 1199.98px) {
+    .sticky-col { position: static; }
+}
 
     @media (max-width: 575.98px) {
         .form-section { padding: 18px; }
@@ -668,20 +705,36 @@ const id = document.getElementById('instituteId').value;
 
 // The preview is rendered by Blade with the saved logo (or the building icon),
 // so we keep that markup to restore it when the file input is cleared.
-const savedLogoHtml = logoPreview.innerHTML;
+const logoBox = document.getElementById('logoBox');
+const logoImg = document.getElementById('logoImg');
+const logoTitle = document.getElementById('logoTitle');
+const logoHint = document.getElementById('logoHint');
 
-// When a new file is chosen, show it. If cleared, show the saved logo again.
+const savedLogo = {
+    html: logoPreview.innerHTML,
+    src: logoImg.getAttribute('src'),
+    visible: logoBox.style.display !== 'none'
+};
+
 logoInput.addEventListener('change', function () {
     const file = this.files[0];
 
     if (!file) {
-        logoPreview.innerHTML = savedLogoHtml;
+        logoPreview.innerHTML = savedLogo.html;
+        logoImg.src = savedLogo.src;
+        logoBox.style.display = savedLogo.visible ? '' : 'none';
+        logoTitle.textContent = 'Current logo';
+        logoHint.textContent = 'Choose a new file to replace it.';
         return;
     }
 
     const reader = new FileReader();
-    reader.onload = function (event) {
-        logoPreview.innerHTML = '<img src="' + event.target.result + '" alt="Institute Logo">';
+    reader.onload = function (e) {
+        logoPreview.innerHTML = '<img src="' + e.target.result + '" alt="Institute Logo">';
+        logoImg.src = e.target.result;
+        logoBox.style.display = '';
+        logoTitle.textContent = 'New logo';
+        logoHint.textContent = 'This will replace the current logo when you save.';
     };
     reader.readAsDataURL(file);
 });
@@ -813,9 +866,9 @@ instituteForm.addEventListener('submit', function (event) {
                         document.getElementById('emailError').textContent = errors.email[0];
                     }
 
-                    if (errors.Contact) {
-                        document.getElementById('ContactError').textContent = errors.Contact[0];
-                    }
+                    if (errors.phone) {
+    document.getElementById('phoneError').textContent = errors.phone[0];
+}
 
                     if (errors.address) {
                         document.getElementById('addressError').textContent = errors.address[0];
@@ -1013,6 +1066,63 @@ function showAlert(message, type) {
     });
 })();
 
+document.querySelectorAll('.toggle-password').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        const input = document.getElementById(btn.dataset.target);
+        const icon = btn.querySelector('i');
+        const showing = input.type === 'text';
+
+        input.type = showing ? 'password' : 'text';
+        icon.className = showing ? 'bi bi-eye' : 'bi bi-eye-slash';
+        btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    });
+});
+// ----- Admin profile image preview -----
+(function () {
+    const input = document.getElementById('admin_profile_image');
+    const box = document.getElementById('adminPhotoBox');
+    const img = document.getElementById('adminPhotoImg');
+    const title = document.getElementById('adminPhotoTitle');
+    const hint = document.getElementById('adminPhotoHint');
+    const avatar = document.getElementById('pvAdminAvatar');
+
+    // Remember the saved state (from the controller data) so it can be restored
+    const saved = {
+        src: img.getAttribute('src'),
+        visible: box.style.display !== 'none',
+        avatarHtml: avatar.innerHTML
+    };
+
+    input.addEventListener('change', function () {
+        const file = this.files[0];
+
+        if (!file) {
+            img.src = saved.src;
+            box.style.display = saved.visible ? '' : 'none';
+            title.textContent = 'Current photo';
+            hint.textContent = 'Choose a new file to replace it.';
+            avatar.innerHTML = saved.avatarHtml;
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            img.src = e.target.result;
+            box.style.display = '';
+            title.textContent = 'New photo';
+            hint.textContent = 'This will replace the current photo when you save.';
+            avatar.innerHTML = '<img src="' + e.target.result + '" alt="">';
+        };
+        reader.readAsDataURL(file);
+    });
+})();
+// Clear anything the browser autofilled into the password fields
+window.addEventListener('load', function () {
+    setTimeout(function () {
+        document.getElementById('admin_password').value = '';
+        document.getElementById('admin_password_confirmation').value = '';
+    }, 100);
+});
 </script>
 
 @endpush

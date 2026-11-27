@@ -328,14 +328,14 @@
 
                     <div class="form-footer">
 
-                        <div class="security-note">
+                        <!-- <div class="security-note">
                             <i class="bi bi-shield-check"></i>
 
                             <div>
                                 <strong>Keep your account secure</strong>
                                 <span>Use a strong password that you do not use elsewhere.</span>
                             </div>
-                        </div>
+                        </div> -->
 
 
                         <button
@@ -981,129 +981,101 @@ document.querySelectorAll('.password-toggle').forEach(function (button) {
 });
 
 const id = document.getElementById('adminId').value;
-// console.log(id);
+
+// Map API error keys to the error <div> ids that exist on this page
+const errorFields = {
+    name: 'nameError',
+    email: 'emailError',
+    profile_image: 'profileImageError',
+    password: 'passwordError',
+    password_confirmation: 'passwordConfirmationError'
+};
+
+function showAlert(message, type) {
+    const alert = document.getElementById('formAlert');
+
+    alert.textContent = message;
+    alert.className = 'alert-box ' + (type === 'success' ? 'alert-success' : 'alert-error');
+}
+
+function clearErrors() {
+    document.querySelectorAll('.field-error').forEach(function (el) {
+        el.textContent = '';
+    });
+
+    const alert = document.getElementById('formAlert');
+    alert.className = 'alert-box';
+    alert.textContent = '';
+}
+
+function setLoading(loading) {
+    saveButton.disabled = loading;
+    saveText.style.display = loading ? 'none' : 'inline-block';
+    saveLoading.style.display = loading ? 'inline-block' : 'none';
+}
+
 profileForm.addEventListener('submit', function (event) {
 
     event.preventDefault();
+
+    clearErrors();
+    setLoading(true);
+
     const formData = new FormData(profileForm);
-     $.ajax({
-        url:'/api/superAdmin/updateProfile/'+ id,
-        type:'POST',
-        headers:{
-            'Authorization': 'Bearer '+ token
+
+    $.ajax({
+        url: '/api/superAdmin/updateProfile/' + id,
+        type: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token
         },
-        data:formData,
+        data: formData,
         contentType: false,
         processData: false,
+
         success: function (response) {
 
-            console.log('Profile updataion:', response);
-              
-            showAlert(
-                response.message || 'Prfile Updated successfully.',
-                'success'
-            );
+            console.log('Profile update:', response);
 
-            instituteForm.reset();
-                       window.location.href='/superAdmin/dashboard';
+            showAlert(response.message || 'Profile updated successfully.', 'success');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
 
-
+            // Leave the button disabled to prevent double submits,
+            // then redirect after a short pause so the message can be read.
+            setTimeout(function () {
+                window.location.href = '/superAdmin/dashboard';
+            }, 900);
         },
+
         error: function (xhr) {
 
-            console.log('Profile Update Error:', xhr);
+            console.log('Profile update error:', xhr);
 
-            // setLoading(false);
-            // if (xhr.status === 422 && xhr.responseJSON) {
-            //     const errors = xhr.responseJSON.errors;
-            //       console.log(errors);
-                // if (errors) {
-                //     if (errors.name) {
-                //         document.getElementById('nameError').textContent = errors.name[0];
-                //     }
-                //     if (errors.email) {
-                //         document.getElementById('emailError').textContent = errors.email[0];
-                //     }
-                //     if (errors.Contact) {
-                //         document.getElementById('ContactError').textContent = errors.Contact[0];
-                //     }
-                //     if (errors.address) {
-                //         document.getElementById('addressError').textContent = errors.address[0];
-                //     }
-                //     if (errors.license_key) {
-                //         document.getElementById('licenseKeyError').textContent = errors.license_key[0];
-                //     }
-                //     if (errors.license_expires_at) {
-                //         document.getElementById('licenseExpiryError').textContent = errors.license_expires_at[0];
-                //     }
-                //     if (errors.status) {
-                //         document.getElementById('statusError').textContent = errors.status[0];
-                //     }
-                //     if (errors.logo) {
-                //         document.getElementById('logoError').textContent = errors.logo[0];
-                //     }
-                //     if (errors.admin_name) {
-                //         document.getElementById('adminNameError').textContent = errors.admin_name[0];
-                //     }
-                //     if (errors.admin_email) {
-                //         document.getElementById('adminEmailError').textContent = errors.admin_email[0];
-                //     }
-                //     if (errors.admin_password) {
-                //         document.getElementById('adminPasswordError').textContent = errors.admin_password[0];
-                //     }
-                //     if (errors.admin_password_confirmation) {
-                //         document.getElementById('adminPasswordConfirmationError').textContent =
-                //             errors.admin_password_confirmation[0];
-                //     }
-                //     if (errors.admin_profile_image) {
-                //         document.getElementById('adminProfileImageError').textContent =
-                //             errors.admin_profile_image[0];
-                //     }
-                //     if (errors.primary_color) {
-                //         document.getElementById('primaryColorError').textContent =
-                //             errors.primary_color[0];
-                //     }
-                //     if (errors.secondary_color) {
-                //         document.getElementById('secondaryColorError').textContent =
-                //             errors.secondary_color[0];
-                //     }
-                //     if (errors.accent_color) {
-                //         document.getElementById('accentColorError').textContent =
-                //             errors.accent_color[0];
-                //     }
-                //     if (errors.background_color) {
-                //         document.getElementById('backgroundColorError').textContent =
-                //             errors.background_color[0];
-                //     }
-                //     if (errors.text_color) {
-                //         document.getElementById('textColorError').textContent =
-                //             errors.text_color[0];
-                //     }
-            //     } else {
-            //         showAlert(
-            //             xhr.responseJSON.message || 'Validation failed.',
-            //             'error'
-            //         );
-            //     }
-            // } else {
-            //     showAlert(
-            //         'Something went wrong while creating the institute.',
-            //         'error'
-            //     );
-            // }
+            setLoading(false);
 
+            if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+
+                const errors = xhr.responseJSON.errors;
+
+                Object.keys(errorFields).forEach(function (key) {
+                    if (errors[key]) {
+                        document.getElementById(errorFields[key]).textContent = errors[key][0];
+                    }
+                });
+
+            } else if (xhr.responseJSON && xhr.responseJSON.message) {
+
+                showAlert(xhr.responseJSON.message, 'error');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            } else {
+
+                showAlert("Couldn't update your profile. Check your connection and try again.", 'error');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         }
-
     });
-
 });
-     /*
-       Add your profile update API/AJAX request here.
-    */
-
-// });
-
-
 </script>
 
 @endpush
