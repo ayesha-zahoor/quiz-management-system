@@ -173,8 +173,8 @@
                         <span><strong>Manage Quizzes</strong><small>View and update your quizzes</small></span>
                         <i class="bi bi-chevron-right"></i>
                     </a>
-
-                    <a href="/teacher/profile" class="quick-link">
+                    
+                    <a href="#" id="ProfileLink" class="quick-link">
                         <span class="quick-ico"><i class="bi bi-person-circle"></i></span>
                         <span><strong>My Profile</strong><small>View your account</small></span>
                         <i class="bi bi-chevron-right"></i>
@@ -815,9 +815,10 @@
 
         $(document).on('click', '#retryQuizzes', loadQuizzes);
 
-        // ---------- Dashboard (shared request from the layout) ----------
+
         window.teacherDashboard
             .done(function (response) {
+                console.log(response);
                 dash = (response && response.data) || {};
                 classes = dash.classes || [];
                 subjects = dash.subjects || dash.teaching_subjects || [];
@@ -825,7 +826,11 @@
                 renderProfile(dash);
                 renderTeaching();
                 renderStats();
-                renderQuizzes();           // class and subject names are known now
+                renderQuizzes();
+                if (response.data.teacher.id) {
+    const profileUrl = '/teacher/profile/' + encodeURIComponent(response.data.teacher.id);
+    $('#ProfileLink').attr('href', profileUrl);
+}
             })
             .fail(function (xhr) {
                 console.error('Teacher dashboard request failed:', xhr.status, xhr.responseText);

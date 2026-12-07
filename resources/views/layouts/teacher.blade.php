@@ -152,6 +152,22 @@
             opacity: 1;
             box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--primary-color) 70%, black);
         }
+        .alert-pop {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(420px, 90vw);
+    margin: 0 !important;
+    z-index: 2000;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+    transition: opacity .4s ease;
+}
+.alert-pop-out { opacity: 0 !important; }
+
+/* Cancels the per-page #alertArea positioning from the review page */
+#alertArea { position: static !important; transform: none !important; width: auto !important; }
 
         .teacher-sidebar-footer { position: relative; padding: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
 
@@ -319,7 +335,7 @@
                 });
         };
 
-        try { window.applyTeacherTheme(JSON.parse(localStorage.getItem('teacher_config') || 'null')); } catch (e) {}
+        try { window.applyTeacherTheme(JSON.parse(localStorage.getItem('institute_config') || 'null')); } catch (e) {}
     </script>
 
     @stack('styles')
@@ -547,7 +563,51 @@ if (teacherId) {
     });
 //   console.log('jQuery available:', typeof window.jQuery);
 //     console.log('$ available:', typeof window.$);
+window.confirmBox = function (message, onYes, yesText, type) {
+    type = type || 'danger';
+    $('#confirmBoxModal').remove();
 
+    const el = $(`
+        <div class="modal fade" id="confirmBoxModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-body text-center p-4">
+                        <div class="mb-3 fs-1 text-${type}"><i class="bi ${type === 'warning' ? 'bi-exclamation-triangle' : 'bi-exclamation-circle'}"></i></div>
+                        <p class="mb-4"></p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-${type} confirm-yes px-4"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>`).appendTo('body');
+
+    el.find('p').text(message);
+    el.find('.confirm-yes').text(yesText || 'Delete');
+
+    const modal = new bootstrap.Modal(el[0]);
+    el.find('.confirm-yes').on('click', function () { modal.hide(); onYes(); });
+    el.on('hidden.bs.modal', function () { el.remove(); });
+    modal.show();
+};
+// Any alert a page adds appears in the center, then fades out and removes itself
+new MutationObserver(function (mutations) {
+    mutations.forEach(function (m) {
+        m.addedNodes.forEach(function (node) {
+            if (node.nodeType !== 1) return;
+            const alerts = node.matches('.alert') ? [node] : node.querySelectorAll('.alert');
+            alerts.forEach(popAlert);
+        });
+    });
+}).observe(document.body, { childList: true, subtree: true });
+
+function popAlert(el) {
+    el.classList.add('alert-pop');
+
+    setTimeout(function () { el.classList.add('alert-pop-out'); }, 3500);
+    setTimeout(function () { el.remove(); }, 4000);
+}
 </script>
 
 @stack('scripts')

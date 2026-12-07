@@ -97,3 +97,14 @@ Route::get('/teacher/ai-quiz/review/{generation}', function ($generation) {
 Route::get('/student/review-answers/{quiz}', function (Quiz $quiz) {
     return view('student.review-answers', compact('quiz'));
 });
+Route::view('/student/ai-practice', 'student.ai-practice.index');
+
+Route::get('/student/ai-practice/take/{attemptId}', function ($attemptId) {
+    return view('student.ai-practice.take', compact('attemptId'));
+})->whereNumber('attemptId');
+
+Route::get('/student/ai-practice/practice-result/{attemptId}', function ($attemptId) {
+    return view('student.ai-practice.practice-result', compact('attemptId'));
+})->whereNumber('attemptId');
+// web routes
+Route::view('/student/ai-practice/history', 'student.ai-practice.history') ->name('student.ai-practice.history');

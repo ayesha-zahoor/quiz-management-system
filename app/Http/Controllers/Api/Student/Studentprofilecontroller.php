@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\QuizAttempt;
 use App\Models\Quiz;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class Studentprofilecontroller extends Controller
 {
@@ -70,7 +72,10 @@ class Studentprofilecontroller extends Controller
             ], 422);
         }
  
-        $user->forceFill(['password' => Hash::make($data['password'])])->save();
+        $user->forceFill([
+    'password' => Hash::make($data['password']),
+    'must_change_password' => false,
+])->save();
  
         // Sign the student out of their other devices, but keep this one signed in
         $current = $user->currentAccessToken();

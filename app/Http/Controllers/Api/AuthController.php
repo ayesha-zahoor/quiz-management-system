@@ -28,7 +28,11 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
             // 'device_name' => ['nullable', 'string', 'max:255'],
         ]);
-        $user = User::with('role')->where('email', $credentials['email'])->first();
+         $user = User::with([
+        'role',
+        'institute.configuration'
+    ])->where('email', $credentials['email'])->first();
+
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],

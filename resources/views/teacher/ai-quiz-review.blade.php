@@ -122,6 +122,8 @@
     box-shadow: 0 0 12px rgba(0, 0, 0, 0.12);
     transition: border 0.3s ease;
 }
+#alertArea { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2000; width: min(420px, 90vw); }
+#alertArea .alert { box-shadow: 0 12px 30px rgba(0,0,0,.2); text-align: center; }
 </style>
 @endpush
 
@@ -237,13 +239,22 @@ $(document).ready(function () {
         return $('<div>').text(value ?? '').html();
     }
 
-   function showAlert(message, type = 'danger') {
+   let alertTimer;
+
+function showAlert(message, type = 'danger') {
+    clearTimeout(alertTimer);
+
     $('#alertArea').html(`
         <div class="alert alert-${type} alert-dismissible fade show">
             ${escapeHtml(message)}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     `);
+
+    alertTimer = setTimeout(function () {
+        const el = document.querySelector('#alertArea .alert');
+        if (el) bootstrap.Alert.getOrCreateInstance(el).close();
+    }, 3500);
 }
 
     function getErrorMessage(xhr) {
@@ -270,9 +281,7 @@ $(document).ready(function () {
         const selectedCount = selectedQuestions.length;
         const countMatched = selectedCount === requestedCount;
 
-        $('#selectedCount').text(
-            `${selectedCount} / ${requestedCount} Selected`
-        );
+        $('#selectedCount').text(`${selectedCount} / ${requestedCount} Selected`);
 
         const percentage = requestedCount
             ? Math.min((selectedCount / requestedCount) * 100, 100)
@@ -303,10 +312,7 @@ $(document).ready(function () {
             );
         });
 
-        $('#approveQuiz').prop(
-            'disabled',
-            !countMatched || !validQuestions
-        );
+        $('#approveQuiz').prop('disabled', !countMatched || !validQuestions);
     }
 
     function loadGeneration(callback = null) {
@@ -331,9 +337,10 @@ $(document).ready(function () {
 
                 $('#loadingArea').hide();
                 $('#reviewContent').show();
+
                 if (typeof callback === 'function') {
-    callback();
-}
+                    callback();
+                }
             },
 
             error: function (xhr) {
@@ -400,10 +407,7 @@ $(document).ready(function () {
                             value="${escapeHtml(option.option_text)}"
                         >
 
-                        ${isCorrect
-                            ? '<span class="correct-label">Correct</span>'
-                            : ''
-                        }
+                        ${isCorrect ? '<span class="correct-label">Correct</span>' : ''}
                     </div>
                 `;
             });
@@ -460,26 +464,17 @@ $(document).ready(function () {
                     </div>
 
                     <div class="question-actions">
-                        <button
-                            type="button"
-                            class="btn btn-outline-primary btn-sm regenerate-question"
-                        >
+                        <button type="button" class="btn btn-outline-primary btn-sm regenerate-question">
                             <i class="bi bi-arrow-repeat me-1"></i>
                             Regenerate
                         </button>
 
-                        <button
-                            type="button"
-                            class="btn btn-primary btn-sm save-question"
-                        >
+                        <button type="button" class="btn btn-primary btn-sm save-question">
                             <i class="bi bi-save me-1"></i>
                             Save Changes
                         </button>
 
-                        <button
-                            type="button"
-                            class="btn btn-outline-danger btn-sm delete-question"
-                        >
+                        <button type="button" class="btn btn-outline-danger btn-sm delete-question">
                             <i class="bi bi-trash me-1"></i>
                             Delete Question
                         </button>
@@ -509,9 +504,7 @@ $(document).ready(function () {
                 Accept: 'application/json'
             },
             contentType: 'application/json',
-            data: JSON.stringify({
-                is_selected: isSelected
-            }),
+            data: JSON.stringify({ is_selected: isSelected }),
 
             success: function (response) {
                 if (response.status !== true) {
@@ -542,6 +535,7 @@ $(document).ready(function () {
         });
     });
 
+    // ---------- Add more questions ----------
     $('#addMoreQuestions').on('click', function () {
         if (!currentGeneration) {
             return;
@@ -553,61 +547,62 @@ $(document).ready(function () {
         const missingCount = requestedCount - currentCount;
 
         if (missingCount <= 0) {
-            showAlert(
-                'You already have the required number of generated questions.',
-                'info'
+            showAlert('You already have the required number of generated questions.', 'info');
+            return;
+        }
+
+        confirmBox(`Generate ${missingCount} additional question(s) for this draft?`, function () {
+
+            button.prop('disabled', true).html(
+                '<span class="spinner-border spinner-border-sm me-1"></span> Generating...'
             );
-            return;
-        }
 
-        if (!confirm(
-            `Generate ${missingCount} additional question(s) for this draft?`
-        )) {
-            return;
-        }
+            $.ajax({
+                url: `${apiUrl}/add-questions`,
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + window.token,
+                    Accept: 'application/json'
+                },
+                contentType: 'application/json',
+                data: JSON.stringify({ question_count: missingCount }),
 
-        button.prop('disabled', true).html(
-            '<span class="spinner-border spinner-border-sm me-1"></span> Generating...'
-        );
+                success: function (response) {
+                    if (response.status === false) {
+                        showAlert(response.message || 'Unable to generate additional questions.');
+                        return;
+                    }
 
-        $.ajax({
-            url: `${apiUrl}/add-questions`,
-            method: 'POST',
-            headers: {
-                Authorization: 'Bearer ' + window.token,
-                Accept: 'application/json'
-            },
-            contentType: 'application/json',
-            data: JSON.stringify({
-                question_count: missingCount
-            }),
-
-            success: function (response) {
-                if (response.status === false) {
                     showAlert(
-                        response.message || 'Unable to generate additional questions.'
+                        response.message || 'Additional questions generated successfully.',
+                        'success'
                     );
-                    return;
+
+                    loadGeneration(function () {
+    const newQuestion = currentGeneration.draft_questions.find(q => !oldIds.includes(q.id));
+    const card = $(`.question-card[data-question-id="${newQuestion?.id}"]`);
+
+    if (card.length) {
+        $('html, body').animate({ scrollTop: card.offset().top - 100 }, 600);
+        card.addClass('regenerated');
+        setTimeout(() => card.removeClass('regenerated'), 3000);
+        card.find('.question-text')[0].focus({ preventScroll: true });
+    }
+});
+                },
+
+                error: function (xhr) {
+                    showAlert(getErrorMessage(xhr));
+                },
+
+                complete: function () {
+                    button.prop('disabled', false).html(
+                        '<i class="bi bi-plus-circle me-1"></i> Add More Questions'
+                    );
                 }
+            });
 
-                showAlert(
-                    response.message || 'Additional questions generated successfully.',
-                    'success'
-                );
-
-                loadGeneration();
-            },
-
-            error: function (xhr) {
-                showAlert(getErrorMessage(xhr));
-            },
-
-            complete: function () {
-                button.prop('disabled', false).html(
-                    '<i class="bi bi-plus-circle me-1"></i> Add More Questions'
-                );
-            }
-        });
+        }, 'Generate', 'warning');
     });
 
     $(document).on('change', '.option-row input[type="radio"]', function () {
@@ -630,6 +625,7 @@ $(document).ready(function () {
             .remove();
     });
 
+    // ---------- Save ----------
     $(document).on('click', '.save-question', function () {
         const button = $(this);
         const card = button.closest('.question-card');
@@ -695,10 +691,7 @@ $(document).ready(function () {
                     return;
                 }
 
-                showAlert(
-                    response.message || 'Question updated successfully.',
-                    'success'
-                );
+                showAlert(response.message || 'Question updated successfully.', 'success');
 
                 loadGeneration();
             },
@@ -715,155 +708,150 @@ $(document).ready(function () {
         });
     });
 
+    // ---------- Delete ----------
     $(document).on('click', '.delete-question', function () {
         const button = $(this);
-        const card = button.closest('.question-card');
-        const questionId = card.data('question-id');
+        const questionId = button.closest('.question-card').data('question-id');
 
-        if (!confirm('Are you sure you want to delete this question?')) {
-            return;
-        }
+        confirmBox('Are you sure you want to delete this question?', function () {
 
-        button.prop('disabled', true).text('Deleting...');
+            button.prop('disabled', true).text('Deleting...');
 
-        $.ajax({
-            url: apiUrl + '/questions/' + questionId,
-            method: 'DELETE',
-            headers: {
-                Authorization: 'Bearer ' + window.token,
-                Accept: 'application/json'
-            },
+            $.ajax({
+                url: apiUrl + '/questions/' + questionId,
+                method: 'DELETE',
+                headers: {
+                    Authorization: 'Bearer ' + window.token,
+                    Accept: 'application/json'
+                },
 
-            success: function (response) {
-                if (response.status === false) {
-                    showAlert(response.message || 'Unable to delete question.');
-                    button.prop('disabled', false);
-                    return;
+                success: function (response) {
+                    if (response.status === false) {
+                        showAlert(response.message || 'Unable to delete question.');
+                        button.prop('disabled', false).html(
+                            '<i class="bi bi-trash me-1"></i> Delete Question'
+                        );
+                        return;
+                    }
+
+                    showAlert(response.message || 'Question deleted successfully.', 'success');
+
+                    loadGeneration();
+                },
+
+                error: function (xhr) {
+                    showAlert(getErrorMessage(xhr));
+
+                    button.prop('disabled', false).html(
+                        '<i class="bi bi-trash me-1"></i> Delete Question'
+                    );
                 }
+            });
 
-                showAlert(
-                    response.message || 'Question deleted successfully.',
-                    'success'
-                );
-
-                loadGeneration();
-            },
-
-            error: function (xhr) {
-                showAlert(getErrorMessage(xhr));
-
-                button.prop('disabled', false).html(
-                    '<i class="bi bi-trash me-1"></i> Delete Question'
-                );
-            }
         });
     });
 
+    // ---------- Regenerate ----------
     $(document).on('click', '.regenerate-question', function () {
-    const button = $(this);
-    const questionCard = button.closest('.question-card');
-    const questionId = questionCard.data('question-id');
+        const button = $(this);
+        const questionId = button.closest('.question-card').data('question-id');
 
-    if (!confirm(
-        'Regenerate this question? Its current text and options will be replaced.'
-    )) {
-        return;
-    }
+        confirmBox('Are you sure you want to regenerate this question?', function () {
 
-    button.prop('disabled', true).html(
-        '<span class="spinner-border spinner-border-sm me-1"></span> Regenerating...'
-    );
-
-    $.ajax({
-        url: `${apiUrl}/questions/${questionId}/regenerate`,
-        method: 'POST',
-        headers: {
-            Authorization: 'Bearer ' + window.token,
-            Accept: 'application/json'
-        },
-
-        success: function (response) {
-            if (response.status === false) {
-                showAlert(response.message || 'Unable to regenerate question.');
-                return;
-            }
-
-            showAlert(
-                response.message || 'Question regenerated successfully.',
-                'success'
+            button.prop('disabled', true).html(
+                '<span class="spinner-border spinner-border-sm me-1"></span> Regenerating...'
             );
 
-            loadGeneration(function () {
-                const updatedCard = $(
-                    `.question-card[data-question-id="${questionId}"]`
-                );
+            $.ajax({
+                url: `${apiUrl}/questions/${questionId}/regenerate`,
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + window.token,
+                    Accept: 'application/json'
+                },
 
-                if (updatedCard.length) {
-                    $('html, body').animate({
-                        scrollTop: updatedCard.offset().top - 100
-                    }, 600);
+                success: function (response) {
+                    if (response.status === false) {
+                        showAlert(response.message || 'Unable to regenerate question.');
+                        return;
+                    }
 
-                    updatedCard.addClass('regenerated');
+                    showAlert(response.message || 'Question regenerated successfully.', 'success');
 
-                    setTimeout(function () {
-                        updatedCard.removeClass('regenerated');
-                    }, 3000);
+                    loadGeneration(function () {
+                        const updatedCard = $(
+                            `.question-card[data-question-id="${questionId}"]`
+                        );
+
+                        if (updatedCard.length) {
+                            $('html, body').animate({
+                                scrollTop: updatedCard.offset().top - 100
+                            }, 600);
+
+                            updatedCard.addClass('regenerated');
+
+                            setTimeout(function () {
+                                updatedCard.removeClass('regenerated');
+                            }, 3000);
+                        }
+                    });
+                },
+
+                error: function (xhr) {
+                    showAlert(getErrorMessage(xhr));
+                },
+
+                complete: function () {
+                    button.prop('disabled', false).html(
+                        '<i class="bi bi-arrow-repeat me-1"></i> Regenerate'
+                    );
                 }
             });
-        },
 
-        error: function (xhr) {
-            showAlert(getErrorMessage(xhr));
-        },
-
-        complete: function () {
-            button.prop('disabled', false).html(
-                '<i class="bi bi-arrow-repeat me-1"></i> Regenerate'
-            );
-        }
+        }, 'Regenerate');
     });
-});
 
+    // ---------- Approve ----------
     $('#approveQuiz').on('click', function () {
         if (!currentGeneration) {
             return;
         }
 
-        if (!confirm(
-            'Are you sure you want to approve this quiz? The selected questions and options will be saved into your quiz.'
-        )) {
-            return;
-        }
+        const button = $('#approveQuiz');
 
-        const button = $(this);
+        confirmBox('Approve this quiz and save the selected questions?', function () {
 
-        button.prop('disabled', true).text('Approving...');
+            button.prop('disabled', true).text('Approving...');
 
-        $.ajax({
-            url: apiUrl + '/approve',
-            method: 'POST',
-            headers: {
-                Authorization: 'Bearer ' + window.token,
-                Accept: 'application/json'
-            },
+            $.ajax({
+                url: apiUrl + '/approve',
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + window.token,
+                    Accept: 'application/json'
+                },
 
-            success: function (response) {
-                if (response.status === false) {
-                    showAlert(response.message || 'Unable to approve quiz.');
+                success: function (response) {
+                    if (response.status === false) {
+                        showAlert(response.message || 'Unable to approve quiz.');
+                        button.prop('disabled', false).text('Approve Quiz');
+                        return;
+                    }
+
+                    showAlert(response.message || 'Quiz approved successfully.', 'success');
+
+                    setTimeout(function () {
+                        window.location.href = '/teacher/quizzes';
+                    }, 1200);
+                },
+
+                error: function (xhr) {
+                    showAlert(getErrorMessage(xhr));
                     button.prop('disabled', false).text('Approve Quiz');
-                    return;
                 }
+            });
 
-                alert(response.message || 'Quiz approved successfully.');
-
-                window.location.href = '/teacher/quizzes';
-            },
-
-            error: function (xhr) {
-                showAlert(getErrorMessage(xhr));
-                button.prop('disabled', false).text('Approve Quiz');
-            }
-        });
+        }, 'Approve');
     });
 
     loadGeneration();

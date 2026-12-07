@@ -32,6 +32,8 @@ use App\Http\Controllers\Api\Student\SpeechController;
 use App\Http\Controllers\Api\Student\Studentprofilecontroller;
 use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Teacher\AIQuizGenerationController;
+use App\Http\Controllers\Api\Student\StudentPracticeController;
+use App\Http\Controllers\Api\Student\StudentPracticeAttemptController;
 
 Route::post('/forgot-password', [
     ForgotPasswordController::class,
@@ -245,26 +247,52 @@ Route::post(
 )->middleware('permission:create_quizzes');
 });
 
-Route::middleware(['auth:sanctum', 'student'])->group(function () {
-    Route::get('/student/quizzes', [QuizAttemptController::class, 'getQuiz'])
+Route::middleware(['auth:sanctum', 'student'])->prefix('student')->group(function () {
+
+    // ---- Quizzes ----
+    Route::get('quizzes', [QuizAttemptController::class, 'getQuiz'])
         ->middleware('permission:view_quizzes');
-    Route::post('/student/quizzes/{quiz}/start', [QuizAttemptController::class, 'start'])
-        ->middleware('permission:take_quizzes');
-    Route::post('/student/quizzesAttempt', [StudentAnswerController::class, 'store'])
-        ->middleware('permission:take_quizzes');
-    Route::post('/student/submit-quiz', [StudentAnswerController::class, 'submit'])
-        ->middleware('permission:submit_quizzes');
-    Route::get('/student/result-quiz/{quiz}', [StudentAnswerController::class, 'result'])
-        ->middleware('permission:view_own_results');
-    Route::get('/student/attempts/{attemptId}', [QuizAttemptController::class, 'show'])
+
+    Route::post('quizzes/{quiz}/start', [QuizAttemptController::class, 'start'])
+        ->whereNumber('quiz')->middleware('permission:take_quizzes');
+
+    Route::get('attempts/{attemptId}', [QuizAttemptController::class, 'show'])
+        ->whereNumber('attemptId')->middleware('permission:take_quizzes');
+
+    Route::post('quizzesAttempt', [StudentAnswerController::class, 'store'])
         ->middleware('permission:take_quizzes');
 
-    Route::post('/student/speech', [SpeechController::class, 'speak']);
-    Route::post('/student/speech/translate-batch', [
-    SpeechController::class,
-    'translateBatch'
-]);
-    Route::get('/student/profile', [Studentprofilecontroller::class, 'show']);
-    Route::post('/student/profile', [Studentprofilecontroller::class, 'update']);
-    Route::put('/student/profile/password', [Studentprofilecontroller::class, 'updatePassword']);
+    Route::post('submit-quiz', [StudentAnswerController::class, 'submit'])
+        ->middleware('permission:submit_quizzes');
+
+    Route::get('result-quiz/{quiz}', [StudentAnswerController::class, 'result'])
+        ->whereNumber('quiz')->middleware('permission:view_own_results');
+
+    // ---- Listen (rate limited: each call can hit a paid translate / speech service) ----
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::post('speech', [SpeechController::class, 'speak']);
+        Route::post('speech/translate-batch', [SpeechController::class, 'translateBatch']);
+    });
+
+    // ---- Profile ----
+    Route::get('profile', [Studentprofilecontroller::class, 'show']);
+    Route::post('profile', [Studentprofilecontroller::class, 'update']);
+    Route::put('profile/password', [Studentprofilecontroller::class, 'updatePassword'])
+        ->middleware('throttle:6,1');
+
+    // ---- AI Practice ----
+    Route::prefix('ai-practice')->group(function () {
+        Route::get('/', [StudentPracticeController::class, 'index']);
+        Route::get('history', [StudentPracticeController::class, 'history']);
+        Route::post('generate', [StudentPracticeController::class, 'generate'])->middleware('throttle:10,1');
+        Route::post('answers', [StudentPracticeAttemptController::class, 'saveAnswer']);
+
+        Route::get('attempts/{attempt}', [StudentPracticeAttemptController::class, 'show'])->whereNumber('attempt');
+        Route::post('attempts/{attempt}/submit', [StudentPracticeAttemptController::class, 'submit'])->whereNumber('attempt');
+        Route::get('attempts/{attempt}/result', [StudentPracticeAttemptController::class, 'result'])->whereNumber('attempt');
+
+        Route::post('{practiceQuiz}/start', [StudentPracticeAttemptController::class, 'start'])->whereNumber('practiceQuiz');
+        Route::get('{practiceQuiz}', [StudentPracticeController::class, 'show'])->whereNumber('practiceQuiz');
+        Route::delete('{practiceQuiz}', [StudentPracticeController::class, 'destroy'])->whereNumber('practiceQuiz');
+    });
 });

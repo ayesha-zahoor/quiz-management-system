@@ -37,21 +37,25 @@ class SpeechController extends Controller
             try {
                 $text = $this->translateToUrdu($text);
             } catch (\Throwable $e) {
-                 \Log::error("transaction failed". $e->getMessage(),[
-                    'class'=>get_class($e),
-                    'file'=>$e->getFile().':'.$e->getLine(),
-                 ]);
-                // report($e);
+                \Log::error('Translation failed: ' . $e->getMessage(), [
+                    'class' => get_class($e),
+                    'file'  => $e->getFile() . ':' . $e->getLine(),
+                ]);
 
                 return response()->json(['success' => false, 'message' => 'Translation is unavailable right now.'], 502);
             }
         }
 
-        $path = 'tts/' . md5('google-ur|' . $text) . '.mp3';
+        // What the voice actually reads: math symbols turned into spoken Urdu words.
+        // The text shown on screen ($text) is left exactly as it is.
+        $spoken = $this->prepareForSpeech($text);
+
+        // "v2" in the key so audio made before this fix (which read 12-9 as "12 se 9") is never reused
+        $path = 'tts/' . md5('google-ur-v2|' . $spoken) . '.mp3';
 
         if (! Storage::disk('public')->exists($path)) {
             try {
-                Storage::disk('public')->put($path, $this->speechAudio($text));
+                Storage::disk('public')->put($path, $this->speechAudio($spoken));
             } catch (\Throwable $e) {
                 report($e);
 
@@ -65,52 +69,88 @@ class SpeechController extends Controller
             'text'    => $text,
         ]);
     }
-      public function translateBatch(Request $request)
-{
-    $data = $request->validate([
-        'parts' => 'required|array|min:2|max:5',
-        'parts.*' => 'required|string|max:1500',
-    ]);
 
-    try {
-        $translatedParts = $this->translatePartsToUrdu(
-            array_values($data['parts'])
-        );
-
-        return response()->json([
-            'success' => true,
-            'parts' => $translatedParts,
+    public function translateBatch(Request $request)
+    {
+        $data = $request->validate([
+            'parts'   => 'required|array|min:2|max:5',
+            'parts.*' => 'required|string|max:1500',
         ]);
 
-    } catch (\Throwable $e) {
-        \Log::error('Batch Urdu translation failed: ' . $e->getMessage());
+        try {
+            $translatedParts = $this->translatePartsToUrdu(
+                array_values($data['parts'])
+            );
 
-        return response()->json([
-            'success' => false,
-            'message' => 'Urdu translation is unavailable right now.',
-        ], 502);
+            return response()->json([
+                'success' => true,
+                'parts'   => $translatedParts,
+            ]);
+
+        } catch (\Throwable $e) {
+            \Log::error('Batch Urdu translation failed: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Urdu translation is unavailable right now.',
+            ], 502);
+        }
     }
-}
+
+    /**
+     * Turns math symbols into spoken Urdu words so the voice reads them correctly.
+     * Without this, Google reads "12-9" as a range ("12 se 9") instead of "12 minus 9".
+     *
+     *   12-9      -> 12 تفریق 9        5+3   -> 5 جمع 3        4×3  -> 4 ضرب 3
+     *   12÷4      -> 12 تقسیم 4        3/4   -> 3 بٹا 4        25%  -> 25 فیصد
+     *   -5        -> منفی 5            =     -> برابر          1990-2000 -> 1990 سے 2000 (a year range)
+     */
+    private function prepareForSpeech(string $text): string
+    {
+        // 1. Unify the different minus / dash characters
+        $text = str_replace(['−', '–', '—', '‐', '‑'], '-', $text);
+
+        // 2. Year-style ranges stay ranges: 1990-2000 -> "1990 سے 2000"
+        $text = preg_replace('/(?<!\d)(\d{4})\s*-\s*(\d{4})(?!\d)/u', '$1 سے $2', $text);
+
+        // 3. Operators between numbers / brackets become words
+        $rules = [
+            '/(?<=[\d\)])\s*-\s*(?=[\d\(])/u'    => ' تفریق ',   // 12-9
+            '/(?<=[\d\)])\s*\+\s*(?=[\d\(])/u'   => ' جمع ',     // 5+3
+            '/(?<=[\d\)])\s*[×*]\s*(?=[\d\(])/u' => ' ضرب ',     // 4×3, 4*3
+            '/(?<=\d)\s+[xX]\s+(?=\d)/u'         => ' ضرب ',     // 4 x 3
+            '/\s*÷\s*/u'                         => ' تقسیم ',   // 12÷4
+            '/(?<=\d)\s*\/\s*(?=\d)/u'           => ' بٹا ',     // 3/4
+            '/\s*=\s*/u'                         => ' برابر ',   // =
+            '/(?<=\d)\s*%/u'                     => ' فیصد',     // 25%
+            '/(?<![\w\)])-(?=\d)/u'              => 'منفی ',     // -5 (negative number)
+        ];
+
+        $text = preg_replace(array_keys($rules), array_values($rules), $text);
+
+        return trim(preg_replace('/\s+/u', ' ', $text));
+    }
+
     // English -> Urdu text (cached forever, so each sentence is translated once)
-   private function translateToUrdu(string $text): string
-{
-    return $this->translatePartsToUrdu([$text])[0];
-}
+    private function translateToUrdu(string $text): string
+    {
+        return $this->translatePartsToUrdu([$text])[0];
+    }
 
-private function translatePartsToUrdu(array $parts): array
-{
-    $cacheKey = 'translate_ur_batch_' . md5(
-        json_encode($parts, JSON_UNESCAPED_UNICODE)
-    );
-
-    return Cache::rememberForever($cacheKey, function () use ($parts) {
-
-        $input = json_encode(
-            $parts,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    private function translatePartsToUrdu(array $parts): array
+    {
+        $cacheKey = 'translate_ur_batch_' . md5(
+            json_encode($parts, JSON_UNESCAPED_UNICODE)
         );
 
-        $prompt = <<<PROMPT
+        return Cache::rememberForever($cacheKey, function () use ($parts) {
+
+            $input = json_encode(
+                $parts,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+
+            $prompt = <<<PROMPT
 Translate every item in the following JSON array into natural Urdu.
 
 Rules:
@@ -126,24 +166,24 @@ Input:
 {$input}
 PROMPT;
 
-        $result = app(\App\Services\AI\GeminiService::class)
-            ->generateJson($prompt);
+            $result = app(\App\Services\AI\GeminiService::class)
+                ->generateJson($prompt);
 
-        $translated = $result['parts'] ?? null;
+            $translated = $result['parts'] ?? null;
 
-        if (!is_array($translated) || count($translated) !== count($parts)) {
-            throw new \RuntimeException('Invalid translated parts returned by Gemini.');
-        }
-
-        foreach ($translated as $part) {
-            if (!is_string($part) || trim($part) === '') {
-                throw new \RuntimeException('Gemini returned an empty translation.');
+            if (!is_array($translated) || count($translated) !== count($parts)) {
+                throw new \RuntimeException('Invalid translated parts returned by Gemini.');
             }
-        }
 
-        return array_map('trim', $translated);
-    });
-}
+            foreach ($translated as $part) {
+                if (!is_string($part) || trim($part) === '') {
+                    throw new \RuntimeException('Gemini returned an empty translation.');
+                }
+            }
+
+            return array_map('trim', $translated);
+        });
+    }
 
     // Urdu text -> MP3 bytes. Google reads about 200 characters per request, so long text is sent in pieces.
     private function speechAudio(string $text): string

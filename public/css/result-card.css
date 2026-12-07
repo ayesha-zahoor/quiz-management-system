@@ -1,0 +1,124 @@
+/* =====================================================================
+   public/css/result-card.css   (loaded by <x-result-card>)
+   The card itself uses plain colors only (set as --rc-* by result-card.js)
+   so it can be captured as an image / PDF without color-function issues.
+   ===================================================================== */
+
+.rc { --rc-w: 680px; }
+
+/* ---------- Hero (celebration / encouragement) ---------- */
+.rc-hero {
+    position: relative; display: flex; align-items: flex-start; gap: 18px;
+    max-width: var(--rc-w); margin: 0 auto 22px; padding: 24px 26px; border-radius: 24px;
+    animation: st-appear .5s ease both;
+}
+.rc-hero.is-pass {
+    color: var(--on-secondary);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--secondary-color) 88%, white), color-mix(in srgb, var(--secondary-color) 80%, black));
+    box-shadow: 0 22px 48px -22px color-mix(in srgb, var(--secondary-color) 80%, transparent);
+}
+.rc-hero.is-fail {
+    color: var(--text-color);
+    background: color-mix(in srgb, var(--accent-color) 12%, var(--surface-color));
+    border: 1px solid color-mix(in srgb, var(--accent-color) 38%, var(--border-color));
+}
+.rc-hero-icon { width: 58px; height: 58px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 18px; font-size: 28px; }
+.is-pass .rc-hero-icon { background: rgba(255, 255, 255, .18); }
+.is-fail .rc-hero-icon { background: var(--accent-color); color: var(--on-accent); }
+.rc-hero-copy { min-width: 0; flex: 1; }
+.rc-hero h2 { margin: 0 0 6px; font-size: clamp(22px, 3vw, 28px); font-weight: 800; line-height: 1.2; }
+.rc-hero p { margin: 0 0 8px; line-height: 1.6; opacity: .92; }
+.rc-quote { font-style: italic; opacity: .78 !important; margin-bottom: 0 !important; }
+.rc-tips { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: tip; }
+.rc-tips li { display: flex; align-items: center; gap: 10px; font-weight: 600; counter-increment: tip; }
+.rc-tips li::before {
+    content: counter(tip); flex: 0 0 auto; width: 26px; height: 26px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--accent-color); color: var(--on-accent); font-size: 12px; font-weight: 800;
+}
+.rc-again { flex: 0 0 auto; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; background: rgba(255, 255, 255, .14); color: inherit; font-size: 12px; font-weight: 700; }
+.rc-again:hover { background: rgba(255, 255, 255, .26); }
+
+/* ---------- The card ---------- */
+.rc-stage { max-width: var(--rc-w); margin: 0 auto; animation: st-appear .6s .08s ease both; }
+
+.rc-card {
+    position: relative; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 28px;
+    background: #ffffff; color: #0f172a; box-shadow: 0 28px 60px -26px rgba(15, 23, 42, .38);
+}
+
+.rc-top {
+    position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 26px 30px;
+    background: linear-gradient(135deg, var(--rc-s, #14532d), var(--rc-d, #0f3d22)); color: var(--rc-on-s, #ffffff);
+}
+.rc-deco { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .08); }
+.rc-deco-1 { width: 230px; height: 230px; right: -70px; top: -120px; }
+.rc-deco-2 { width: 150px; height: 150px; left: 38%; bottom: -100px; }
+
+.rc-brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.rc-logo { width: 58px; height: 58px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: 17px; background: #ffffff; color: var(--rc-s, #14532d); }
+.rc-logo img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+.rc-logo b { font: 800 20px 'Plus Jakarta Sans', sans-serif; }
+.rc-inst { font: 800 18px/1.25 'Plus Jakarta Sans', sans-serif; overflow-wrap: anywhere; }
+.rc-kicker { margin-top: 5px; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+
+.rc-seal {
+    position: relative; z-index: 1; width: 60px; height: 60px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
+    background: var(--rc-seal, #f5b82e); color: #0b1120; font-size: 27px; border: 4px solid rgba(255, 255, 255, .3);
+}
+
+.rc-body { padding: 28px 30px 10px; }
+.rc-label { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #64748b; }
+.rc-name { margin: 6px 0 4px; font: 800 32px/1.15 'Plus Jakarta Sans', sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.rc-quiz { font-size: 17px; font-weight: 700; color: var(--rc-s, #14532d); overflow-wrap: anywhere; }
+.rc-sub { margin-top: 3px; font-size: 13px; color: #64748b; }
+
+.rc-score { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; margin: 26px 0 24px; }
+
+.rc-ring { position: relative; width: 168px; height: 168px; flex: 0 0 auto; }
+.rc-ring svg { width: 100%; height: 100%; display: block; }
+.rc-ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.rc-ring-center b { font: 800 42px/1 'Plus Jakarta Sans', sans-serif; letter-spacing: -.04em; }
+.rc-ring-center small { font-size: 20px; margin-left: 1px; }
+.rc-ring-center > span { margin-top: 4px; font-size: 12px; color: #64748b; }
+
+.rc-verdict { flex: 1 1 210px; min-width: 0; }
+.rc-badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--rc-v-bg, #dcfce7); color: var(--rc-v-ink, #166534); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.rc-grade { margin: 12px 0 4px; font: 800 26px/1.15 'Plus Jakarta Sans', sans-serif; letter-spacing: -.03em; }
+.rc-marks { font-size: 15px; color: #64748b; }
+.rc-marks b { font: 800 22px 'Plus Jakarta Sans', sans-serif; color: #0f172a; }
+.rc-pass { margin-top: 6px; font-size: 12px; color: #64748b; }
+
+.rc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.rc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; border: 1px solid var(--rc-line, #d3eadf); border-radius: 16px; background: var(--rc-tint, #f1f8f4); }
+.rc-tile i { font-size: 18px; margin-bottom: 4px; }
+.rc-tile b { font: 800 26px/1.1 'Plus Jakarta Sans', sans-serif; letter-spacing: -.03em; }
+.rc-tile span { font-size: 12px; color: #64748b; }
+
+.rc-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 20px; padding: 16px 0 12px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #475569; }
+.rc-facts span { display: inline-flex; align-items: center; gap: 7px; }
+.rc-facts i { color: var(--rc-s, #14532d); }
+
+.rc-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 14px 30px; background: var(--rc-tint, #f1f8f4); border-top: 1px solid var(--rc-line, #d3eadf); font-size: 11px; font-weight: 600; letter-spacing: .04em; color: #64748b; }
+
+.rc-card.is-capturing, .rc-card.is-capturing * { animation: none !important; transition: none !important; }
+
+/* ---------- Buttons under the card ---------- */
+.rc-tools, .rc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: var(--rc-w); margin: 20px auto 0; }
+.rc-actions { margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--border-color); }
+
+.rc.is-loading .rc-hero { display: none; }
+
+@media (max-width: 560px) {
+    .rc-hero { padding: 20px; gap: 14px; flex-wrap: wrap; }
+    .rc-top { padding: 20px; }
+    .rc-body { padding: 22px 20px 8px; }
+    .rc-name { font-size: 26px; }
+    .rc-score { justify-content: center; gap: 18px; }
+    .rc-verdict { text-align: center; }
+    .rc-ring { width: 150px; height: 150px; }
+    .rc-stats { gap: 8px; }
+    .rc-tile { padding: 12px; }
+    .rc-tile b { font-size: 22px; }
+    .rc-foot { padding: 12px 20px; }
+    .rc-tools > *, .rc-actions > * { width: 100%; justify-content: center; }
+}

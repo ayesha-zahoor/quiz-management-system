@@ -96,7 +96,7 @@
 
     <div class="login-options">
 
-        <label class="remember-wrapper">
+        <!-- <label class="remember-wrapper">
 
             <input
                 type="checkbox"
@@ -110,7 +110,7 @@
 
             <span>Remember me</span>
 
-        </label>
+        </label> -->
 
     </div>
 
@@ -690,7 +690,18 @@
                 password:password,
             },
            success: function (response) {
-    const role = response.user?.role?.role_name;
+     const role = response.user?.role?.role_name;
+
+    // The colors arrive inside the user object (user.institute.configuration)
+    const config = response.configuration || response.user?.institute?.configuration || null;
+
+    if (config) {
+        localStorage.setItem('institute_config', JSON.stringify(config));
+    } else {
+        localStorage.removeItem('institute_config');
+    }
+
+    // localStorage.setItem('api_token', response.token);
 
     localStorage.setItem('api_token', response.token);
     localStorage.setItem('is_system_admin', response.is_system_admin ? '1' : '0');
@@ -709,6 +720,7 @@
         setLoginLoading(false);
         showLoginAlert('Your account has no valid role. Please contact the administrator.');
     }
+
 },error: function (xhr) {
     setLoginLoading(false);
     showLoginAlert(xhr.responseJSON?.errors?.email?.[0] || xhr.responseJSON?.message || 'Login failed.');
@@ -729,7 +741,7 @@
 
         const password = loginPassword.value;
 
-        const remember = document.getElementById('rememberMe').checked;
+        // const remember = document.getElementById('rememberMe').checked;
 
 
         /*
@@ -755,7 +767,7 @@
         console.log('Frontend login placeholder:', {
             identity: identity,
             password: password,
-            remember: remember
+            // remember: remember
         });
 
 

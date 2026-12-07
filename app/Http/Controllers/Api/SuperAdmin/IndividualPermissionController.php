@@ -8,14 +8,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Per-user permission blocking.
- *
- * A user always gets the permissions of their role.
- * This controller lets the Super Admin BLOCK some of them for one user.
- * A blocked permission is stored in `permission_user` with allowed = 0.
- * No row means the user simply keeps what their role gives them.
- */
 class IndividualPermissionController extends Controller
 {
     /** Every user that has a role can be managed, except the Super Admin. */

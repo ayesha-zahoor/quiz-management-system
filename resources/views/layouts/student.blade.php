@@ -1,31 +1,176 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Student Portal') | QuizSphere</title>
+    <title id="pageTitle">@yield('title', 'Student Portal')</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/permissions.js"></script>
+    <script>
 
+       window.applyStudentTheme = function (config) {
+    if (!config) return;
+
+    const root = document.documentElement.style;
+    const colorKeys = {
+        primary_color: '--primary-color',
+        secondary_color: '--secondary-color',
+        accent_color: '--accent-color',
+        background_color: '--background-color',
+        text_color: '--text-color'
+    };
+
+    Object.keys(colorKeys).forEach(function (key) {
+        const value = config[key];
+        if (typeof value === 'string' && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(value.trim())) {
+            root.setProperty(colorKeys[key], value.trim());
+        }
+    });
+
+    function readableText(hex) {
+        let value = (hex || '').replace('#', '').trim();
+        if (value.length === 3) value = value.split('').map(c => c + c).join('');
+        if (!/^[0-9a-f]{6}$/i.test(value)) return '#FFFFFF';
+        const r = parseInt(value.substring(0, 2), 16);
+        const g = parseInt(value.substring(2, 4), 16);
+        const b = parseInt(value.substring(4, 6), 16);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0B1120' : '#FFFFFF';
+    }
+
+    root.setProperty('--on-primary', readableText(config.primary_color));
+    root.setProperty('--on-secondary', readableText(config.secondary_color));
+    root.setProperty('--on-accent', readableText(config.accent_color));
+    root.setProperty('--primary-soft', 'color-mix(in srgb, var(--primary-color) 16%, white)');
+    root.setProperty('--primary-dark', 'color-mix(in srgb, var(--primary-color) 78%, black)');
+};
+(function () {
+    try {
+        const config = JSON.parse(
+            localStorage.getItem('institute_config') || 'null'
+        );
+
+        if (config) {
+            window.applyStudentTheme(config);
+        }
+    } catch (error) {
+        console.error('Could not initialize institute theme:', error);
+    }
+})();
+
+$(function () {
+    // Endpoint that returns { data: { student, institute: {name, logo}, configuration } }
+    const LAYOUT_ENDPOINT = '/api/student/quizzes';
+    const LOGIN_URL = '/';
+    const TOKEN_KEYS = ['api_token', 'token', 'auth_token', 'access_token'];
+
+    function getToken() {
+        for (const key of TOKEN_KEYS) {
+            const value = localStorage.getItem(key);
+            if (value) return value;
+        }
+        return null;
+    }
+
+    $('#studentMenuToggle').on('click', function () {
+        $('#studentSidebar').toggleClass('open');
+    });
+
+    $(document).on('click', function (event) {
+        if (window.innerWidth <= 767 &&
+            !$(event.target).closest('#studentSidebar, #studentMenuToggle').length) {
+            $('#studentSidebar').removeClass('open');
+        }
+    });
+
+    const token = getToken();
+
+    if (token) {
+        $.ajax({
+            url: LAYOUT_ENDPOINT,
+            method: 'GET',
+            headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }
+        }).done(function (response) {
+            console.log(response.data);
+            const data = response.data || {};
+
+           const student = data.student || data.user || {};
+                 const institute = data.institute || {};
+            const config = data.configuration || institute.configuration || null;
+            if (config) {
+    localStorage.setItem('institute_config', JSON.stringify(config));
+    window.applyStudentTheme(config);
+   
+}
+
+            // Institute name + logo from the institutes table
+            if (institute.name) {
+                window.applyInstituteBranding(institute);
+                localStorage.setItem('student_institute', JSON.stringify({
+                    name: institute.name,
+                    logo: institute.logo || null
+                }));
+            }
+
+            // Student name + photo
+            if (student.name) {
+                $('#studentDisplayName').text(student.name);
+                const initials = student.name.trim().split(/\s+/).slice(0, 2)
+                    .map(part => part.charAt(0).toUpperCase()).join('');
+                $('#studentAvatarInitials').text(initials || 'ST');
+            }
+
+            if (student.profile_image) {
+                const imageUrl = window.resolveMediaUrl(student.profile_image);
+                $('#studentAvatarImage').off('load.student error.student')
+                    .on('load.student', function () {
+                        $(this).removeClass('d-none');
+                        $('#studentAvatarInitials').addClass('d-none');
+                    })
+                    .on('error.student', function () {
+                        $(this).addClass('d-none');
+                        $('#studentAvatarInitials').removeClass('d-none');
+                    })
+                    .attr('src', imageUrl);
+            }
+        }).fail(function (xhr) {
+            console.error('Could not load student layout data:', xhr.status, xhr.responseJSON || xhr.responseText);
+        });
+    }
+
+    // ---- Logout ----
+    $('#studentLogout').on('click', async function (e) {
+        e.preventDefault();
+
+        const $link = $(this).css('pointer-events', 'none');
+        $link.find('span').text('Logging out...');
+
+        const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+        const t = getToken();
+        if (t) headers['Authorization'] = 'Bearer ' + t;
+
+        try {
+            await fetch('/api/logout', { method: 'POST', headers: headers });
+        } catch (err) {
+            // Still log out on this device if the server can't be reached.
+        }
+
+        localStorage.clear();    
+        sessionStorage.clear();
+        window.location.href = LOGIN_URL;
+    });
+});
+    </script>
     <style>
         :root {
-            --primary-color: #84cc16;
-            --secondary-color: #365314;
-            --accent-color: #a3e635;
-            --background-color: #f6f8f4;
-            --text-color: #18251c;
-            --surface-color: #ffffff;
-            --muted-color: #748176;
-            --border-color: #e8eee7;
-            --primary-soft: #eef8dc;
-            --primary-dark: #365314;
-            --on-primary: #0b1120;
-            --on-secondary: #ffffff;
-            --on-accent: #0b1120;
+               --surface-color: #ffffff;
+    --border-color: #e2e8f0;
+    --muted-color: #64748b;
             --shadow-soft: 0 8px 28px rgba(28, 48, 29, .055);
             --shadow-hover: 0 18px 42px rgba(28, 48, 29, .11);
             --radius-lg: 22px;
@@ -49,9 +194,7 @@
 
         a { text-decoration: none; }
 
-        .student-shell {
-            min-height: 100vh;
-        }
+        .student-shell { min-height: 100vh; }
 
         .student-sidebar {
             width: 258px;
@@ -69,11 +212,20 @@
             padding: 26px 17px 18px;
             transition: transform .3s ease;
             overflow-y: auto;
-overscroll-behavior: contain;
-scrollbar-width: thin;
-scrollbar-color: rgba(255, 255, 255, .35) transparent;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, .35) transparent;
+        }
+        .student-sidebar::-webkit-scrollbar { width: 6px; }
+        .student-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .3); border-radius: 6px; }
+
+        /* Short screens: hide the tip card and tighten the top */
+        @media (max-height: 760px) {
+            .sidebar-help { display: none; }
+            .brand { margin-bottom: 22px; }
         }
 
+        /* ---------- Brand = institute (from database) ---------- */
         .brand {
             display: flex;
             align-items: center;
@@ -82,31 +234,36 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             margin-bottom: 38px;
             color: var(--on-secondary);
         }
-        .student-sidebar::-webkit-scrollbar { width: 6px; }
-.student-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .3); border-radius: 6px; }
-
-/* On short screens, hide the tip card and tighten the top so most things fit without scrolling */
-@media (max-height: 760px) {
-    .sidebar-help { display: none; }
-    .brand { margin-bottom: 22px; }
-}
 
         .brand-symbol {
-            width: 43px;
-            height: 43px;
+            width: 46px;
+            height: 46px;
+            flex: 0 0 auto;
             display: grid;
             place-items: center;
             color: var(--on-primary);
             border-radius: 15px;
-            font-size: 21px;
+            font-size: 18px;
+            font-weight: 800;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             background: var(--primary-color);
             box-shadow: 0 7px 18px color-mix(in srgb, var(--primary-color) 28%, transparent);
         }
 
+        img.brand-symbol {
+            object-fit: contain;
+            padding: 5px;
+            background: rgba(255, 255, 255, .96);
+            border: 1px solid rgba(255, 255, 255, .25);
+        }
+
+        .brand-text { min-width: 0; }
+
         .brand-name {
-            font-size: 17px;
+            font-size: 16px;
             font-weight: 800;
-            line-height: 1.15;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
         }
 
         .brand-caption {
@@ -125,10 +282,7 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             text-transform: uppercase;
         }
 
-        .student-nav {
-            display: grid;
-            gap: 6px;
-        }
+        .student-nav { display: grid; gap: 6px; }
 
         .student-nav a {
             min-height: 46px;
@@ -142,9 +296,7 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             transition: background .2s ease, color .2s ease, transform .2s ease;
         }
 
-        .student-nav a i {
-            font-size: 18px;
-        }
+        .student-nav a i { font-size: 18px; }
 
         .student-nav a:hover {
             color: var(--on-secondary);
@@ -159,16 +311,14 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--primary-color) 70%, black);
         }
 
-        .sidebar-bottom {
-            margin-top: auto;
-        }
+        .sidebar-bottom { margin-top: auto; }
 
         .sidebar-help {
             background: rgba(255, 255, 255, .09);
             border: 1px solid rgba(255, 255, 255, .14);
             border-radius: 16px;
             padding: 16px;
-            margin-bottom: 17px;
+            margin-top: 20px;
         }
 
         .sidebar-help-icon {
@@ -190,50 +340,7 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             margin: 5px 0 0;
         }
 
-        .institute-mini {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 8px 0;
-            border-top: 1px solid rgba(255, 255, 255, .16);
-        }
-
-        .institute-logo {
-            width: 39px;
-            height: 39px;
-            flex: 0 0 auto;
-            border-radius: 12px;
-            object-fit: contain;
-            background: rgba(255, 255, 255, .95);
-            padding: 4px;
-            border: 1px solid rgba(255, 255, 255, .25);
-        }
-
-        .institute-placeholder {
-            display: grid;
-            place-items: center;
-            color: var(--on-primary);
-            background: var(--primary-color);
-            font-weight: 800;
-        }
-
-        .institute-name {
-            font-size: 12px;
-            font-weight: 800;
-            line-height: 1.4;
-            overflow-wrap: anywhere;
-        }
-
-        .institute-caption {
-            font-size: 10px;
-            color: var(--muted-color);
-            margin-top: 3px;
-        }
-
-        .student-main {
-            min-height: 100vh;
-            margin-left: 258px;
-        }
+        .student-main { min-height: 100vh; margin-left: 258px; }
 
         .student-topbar {
             height: 79px;
@@ -250,17 +357,9 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             z-index: 1020;
         }
 
-        .topbar-context {
-            color: var(--muted-color);
-            font-size: 12px;
-            margin-top: 4px;
-        }
+        .topbar-context { color: var(--muted-color); font-size: 12px; margin-top: 4px; }
 
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 17px;
-        }
+        .topbar-right { display: flex; align-items: center; gap: 17px; }
 
         .topbar-icon {
             width: 39px;
@@ -274,12 +373,7 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             font-size: 17px;
         }
 
-        .topbar-profile {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--text-color);
-        }
+        .topbar-profile { display: flex; align-items: center; gap: 10px; color: var(--text-color); }
 
         .student-avatar {
             width: 41px;
@@ -294,28 +388,12 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             border: 1px solid var(--border-color);
         }
 
-        .topbar-profile-name {
-            font-size: 12px;
-            font-weight: 800;
-        }
+        .topbar-profile-name { font-size: 12px; font-weight: 800; }
+        .topbar-profile-role { color: var(--muted-color); font-size: 11px; margin-top: 3px; }
 
-        .topbar-profile-role {
-            color: var(--muted-color);
-            font-size: 11px;
-            margin-top: 3px;
-        }
+        .student-content { padding: 34px 38px 44px; max-width: 1800px; margin: 0 auto; }
 
-        .student-content {
-            padding: 34px 38px 44px;
-            max-width: 1800px;
-            margin: 0 auto;
-        }
-
-        .student-footer {
-            padding: 0 38px 25px;
-            color: var(--muted-color);
-            font-size: 11px;
-        }
+        .student-footer { padding: 0 38px 25px; color: var(--muted-color); font-size: 11px; }
 
         .mobile-menu {
             display: none;
@@ -327,27 +405,27 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
             color: var(--text-color);
         }
 
-        .theme-primary {
-            background: var(--primary-color) !important;
-            color: white !important;
-        }
+       .theme-primary {
+    background: var(--primary-color) !important;
+    color: var(--on-primary) !important;
+}
 
-        .btn-institute {
-            background: var(--primary-color);
-            border: 1px solid var(--primary-color);
-            color: white;
-            border-radius: 11px;
-            font-weight: 800;
-            transition: transform .2s ease, box-shadow .2s ease;
-        }
+.btn-institute {
+    background: var(--primary-color);
+    border: 1px solid var(--primary-color);
+    color: var(--on-primary);
+    border-radius: 11px;
+    font-weight: 800;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
 
-        .btn-institute:hover {
-            background: var(--secondary-color);
-            border-color: var(--secondary-color);
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-soft);
-        }
+.btn-institute:hover {
+    background: var(--secondary-color);
+    border-color: var(--secondary-color);
+    color: var(--on-secondary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+}
 
         @media (max-width: 1100px) {
             .student-sidebar { width: 230px; }
@@ -358,12 +436,7 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
         }
 
         @media (max-width: 767px) {
-            .student-sidebar {
-                transform: translateX(-105%);
-                width: 270px;
-                box-shadow: var(--shadow-hover);
-            }
-
+            .student-sidebar { transform: translateX(-105%); width: 270px; box-shadow: var(--shadow-hover); }
             .student-sidebar.open { transform: translateX(0); }
             .student-main { margin-left: 0; }
             .student-topbar { height: 69px; padding: 0 16px; }
@@ -382,48 +455,68 @@ scrollbar-color: rgba(255, 255, 255, .35) transparent;
                 scroll-behavior: auto !important;
             }
         }
-        
     </style>
+
 <script>
-window.applyStudentTheme = function (config) {
-    if (!config) return;
+/* ------------------------------------------------------------------
+   Student layout: theme + institute branding.
+   Everything comes from the database (via the API response) and is
+   cached in localStorage so the next page opens with no flicker.
+------------------------------------------------------------------ */
+window.STORAGE_BASE = '{{ asset("storage") }}';
 
-    const root = document.documentElement.style;
-    const colorKeys = {
-        primary_color: '--primary-color',
-        secondary_color: '--secondary-color',
-        accent_color: '--accent-color',
-        background_color: '--background-color',
-        text_color: '--text-color'
-    };
 
-    Object.keys(colorKeys).forEach(function (key) {
-        const value = config[key];
-        if (typeof value === 'string' && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(value.trim())) {
-            root.setProperty(colorKeys[key], value.trim());
-        }
-    });
 
-    function readableText(hex) {
-        let value = (hex || '').replace('#', '').trim();
-        if (value.length === 3) value = value.split('').map(char => char + char).join('');
-        if (!/^[0-9a-f]{6}$/i.test(value)) return '#FFFFFF';
-        const r = parseInt(value.substring(0, 2), 16);
-        const g = parseInt(value.substring(2, 4), 16);
-        const b = parseInt(value.substring(4, 6), 16);
-        return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0B1120' : '#FFFFFF';
-    }
-
-    root.setProperty('--on-primary', readableText(config.primary_color));
-    root.setProperty('--on-secondary', readableText(config.secondary_color));
-    root.setProperty('--on-accent', readableText(config.accent_color));
-    root.setProperty('--primary-soft', 'color-mix(in srgb, var(--primary-color) 16%, white)');
-    root.setProperty('--primary-dark', 'color-mix(in srgb, var(--primary-color) 78%, black)');
+window.resolveMediaUrl = function (path) {
+    if (!path) return '';
+    path = String(path);
+    if (/^https?:\/\//i.test(path) || path.startsWith('/')) return path;
+    return window.STORAGE_BASE + '/' + path.replace(/^\/+/, '');
 };
 
-try {
-    window.applyStudentTheme(JSON.parse(localStorage.getItem('student_config') || 'null'));
-} catch (error) {}
+/* Fill the sidebar brand, page title and footer from the institute row. */
+window.applyInstituteBranding = function (institute) {
+    if (!institute || !institute.name) return;
+
+    const name = String(institute.name).trim();
+    const initials = name.split(/\s+/).slice(0, 2)
+        .map(p => p.charAt(0).toUpperCase()).join('') || 'IN';
+
+    const nameEl = document.getElementById('brandName');
+    if (nameEl) nameEl.textContent = name;
+
+    const mark = document.getElementById('brandSymbol');
+    if (mark) {
+        mark.textContent = initials;
+        const img = document.getElementById('brandLogo');
+        const logoUrl = window.resolveMediaUrl(institute.logo);
+        if (img && logoUrl) {
+            img.onload = function () { img.classList.remove('d-none'); mark.classList.add('d-none'); };
+            img.onerror = function () { img.classList.add('d-none'); mark.classList.remove('d-none'); };
+            img.alt = name + ' logo';
+            img.src = logoUrl;
+        }
+    }
+
+    const footerName = document.getElementById('footerInstitute');
+    if (footerName) footerName.textContent = name;
+
+    const titleEl = document.getElementById('pageTitle');
+    if (titleEl) {
+        const base = (titleEl.dataset.base || titleEl.textContent).trim();
+        titleEl.dataset.base = base;
+        titleEl.textContent = base + ' | ' + name;
+    }
+};
+
+
+
+/* Apply cached institute as soon as the DOM exists (no flash of defaults) */
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        window.applyInstituteBranding(JSON.parse(localStorage.getItem('student_institute') || 'null'));
+    } catch (error) {}
+});
 </script>
     @stack('styles')
 </head>
@@ -431,10 +524,11 @@ try {
 <div class="student-shell">
     <aside class="student-sidebar" id="studentSidebar">
         <a href="/student/dashboard" class="brand">
-            <span class="brand-symbol"><i class="bi bi-mortarboard-fill"></i></span>
-            <span>
-                <span class="brand-name d-block">QuizSphere</span>
-                <span class="brand-caption d-block">Your learning space</span>
+            <span id="brandSymbol" class="brand-symbol"><i class="bi bi-mortarboard-fill"></i></span>
+            <img id="brandLogo" class="brand-symbol d-none" src="" alt="Institute logo">
+            <span class="brand-text">
+                <span class="brand-name d-block" id="brandName">&nbsp;</span>
+                <span class="brand-caption d-block">Student portal</span>
             </span>
         </a>
 
@@ -444,20 +538,28 @@ try {
             <a href="/student/dashboard" class="{{ request()->is('student/dashboard') ? 'active' : '' }}">
                 <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
             </a>
-           <a href="/student/quizzes" data-permission="view_quizzes"
-   class="{{ request()->is('student/quizzes*') || request()->is('student/takeQuiz*') ? 'active' : '' }}">
+            <a href="/student/quizzes" data-permission="view_quizzes"
+               class="{{ request()->is('student/quizzes*') || request()->is('student/takeQuiz*') ? 'active' : '' }}">
                 <i class="bi bi-journal-check"></i><span>My Quizzes</span>
             </a>
+           <a href="/student/ai-practice"
+   class="{{ request()->is('student/ai-practice') || request()->is('student/ai-practice/take*') ? 'active' : '' }}">
+    <i class="bi bi-stars"></i><span>AI Practice</span>
+</a>
+<a href="{{ route('student.ai-practice.history') }}"
+   class="{{ request()->is('student/ai-practice/history*') || request()->is('student/ai-practice/practice-result*') ? 'active' : '' }}">
+    <i class="bi bi-clock-history"></i><span>My Practice Questions</span>
+</a>
             <a href="/student/results" data-permission="view_own_results"
-   class="{{ request()->is('student/results*') || request()->is('student/result*') ? 'active' : '' }}">
+               class="{{ request()->is('student/results*') || request()->is('student/result*') ? 'active' : '' }}">
                 <i class="bi bi-graph-up-arrow"></i><span>My All Results</span>
             </a>
             <a href="/student/profile" class="{{ request()->is('student/profile*') ? 'active' : '' }}">
                 <i class="bi bi-person-circle"></i><span>My Profile</span>
             </a>
             <a href="#" id="studentLogout" role="button">
-    <i class="bi bi-box-arrow-right"></i><span>Logout</span>
-</a>
+                <i class="bi bi-box-arrow-right"></i><span>Logout</span>
+            </a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -465,16 +567,6 @@ try {
                 <div class="sidebar-help-icon"><i class="bi bi-lightbulb"></i></div>
                 <div class="fw-bold" style="color:var(--on-secondary);">A little progress daily</div>
                 <p>Every quiz is a chance to discover what you know and what you can learn next.</p>
-            </div>
-
-            <div class="institute-mini">
-                <div id="instituteLogoPlaceholder" class="institute-logo institute-placeholder">IN</div>
-                <img id="studentInstituteLogo" class="institute-logo d-none" src="" alt="Institute logo">
-                <div class="min-w-0">
-                    <div class="institute-name" id="studentInstituteName">Your Institute</div>
-                    <div class="institute-caption">Student learning portal</div>
-                </div>
-                
             </div>
         </div>
     </aside>
@@ -510,139 +602,16 @@ try {
         @yield('content')
 
         <footer class="student-footer d-flex flex-wrap justify-content-between gap-2">
-            <span>© {{ date('Y') }} QuizSphere · Learning made meaningful.</span>
+            <span>© {{ date('Y') }} <span id="footerInstitute">Student Portal</span></span>
             <span>Stay curious. Keep improving.</span>
         </footer>
     </main>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="/js/permissions.js"></script>
 
-<script>
-$(function () {
-    $('#studentMenuToggle').on('click', function () {
-        $('#studentSidebar').toggleClass('open');
-    });
 
-    $(document).on('click', function (event) {
-        if (
-            window.innerWidth <= 767 &&
-            !$(event.target).closest('#studentSidebar, #studentMenuToggle').length
-        ) {
-            $('#studentSidebar').removeClass('open');
-        }
-    });
 
-    const token = localStorage.getItem('api_token') ||
-        localStorage.getItem('token') ||
-        localStorage.getItem('auth_token') ||
-        localStorage.getItem('access_token');
-
-    if (token) {
-        $.ajax({
-            url: '/api/student/quizzes',
-            method: 'GET',
-            headers: {
-                Authorization: 'Bearer ' + token,
-                Accept: 'application/json'
-            }
-        }).done(function (response) {
-            const data = response && response.data ? response.data : {};
-            const config = data.configuration || (data.institute && data.institute.configuration) || null;
-            const student = data.student || data.user || {};
-            const institute = data.institute || {};
-
-            if (config) {
-                window.applyStudentTheme(config);
-                localStorage.setItem('student_config', JSON.stringify(config));
-            }
-
-            if (student.name) {
-                $('#studentDisplayName').text(student.name);
-                const initials = student.name.trim().split(/\s+/).slice(0, 2)
-                    .map(part => part.charAt(0).toUpperCase()).join('');
-                $('#studentAvatarInitials').text(initials || 'ST');
-            }
-
-            if (institute.name) $('#studentInstituteName').text(institute.name);
-
-            if (institute.logo) {
-                const logoPath = String(institute.logo);
-                const logoUrl = /^https?:\/\//i.test(logoPath) || logoPath.startsWith('/')
-                    ? logoPath
-                    : '{{ asset("storage") }}/' + logoPath.replace(/^\/+/, '');
-
-                $('#studentInstituteLogo').off('load.student error.student')
-                    .on('load.student', function () {
-                        $(this).removeClass('d-none');
-                        $('#instituteLogoPlaceholder').addClass('d-none');
-                    })
-                    .on('error.student', function () {
-                        $(this).addClass('d-none');
-                        $('#instituteLogoPlaceholder').removeClass('d-none');
-                    })
-                    .attr('src', logoUrl);
-            }
-
-            if (student.profile_image) {
-                const imagePath = String(student.profile_image);
-                const imageUrl = /^https?:\/\//i.test(imagePath) || imagePath.startsWith('/')
-                    ? imagePath
-                    : '{{ asset("storage") }}/' + imagePath.replace(/^\/+/, '');
-
-                $('#studentAvatarImage').off('load.student error.student')
-                    .on('load.student', function () {
-                        $(this).removeClass('d-none');
-                        $('#studentAvatarInitials').addClass('d-none');
-                    })
-                    .on('error.student', function () {
-                        $(this).addClass('d-none');
-                        $('#studentAvatarInitials').removeClass('d-none');
-                    })
-                    .attr('src', imageUrl);
-            }
-        }).fail(function (xhr) {
-            console.error('Could not load student institute configuration:', xhr.status, xhr.responseJSON || xhr.responseText);
-        });
-    }
-    // ---- Logout settings (change if needed) ----
-const LOGIN_URL = '/login';                          // your login page URL
-const TOKEN_KEYS = ['api_token', 'token', 'auth_token', 'access_token'];
-// --------------------------------------------
-
-$('#studentLogout').on('click', async function (e) {
-    e.preventDefault();
-
-    const $link = $(this).css('pointer-events', 'none');
-    $link.find('span').text('Logging out...');
-
-    let token = null;
-    for (const key of TOKEN_KEYS) {
-        token = localStorage.getItem(key);
-        if (token) break;
-    }
-
-    const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-
-    try {
-        await fetch('/api/logout', { method: 'POST', headers: headers });
-    } catch (err) {
-        // Even if the server can't be reached, still log out on this device.
-    }
-
-    localStorage.clear();
-    localStorage.removeItem('is_system_admin');
-localStorage.removeItem('permissions');
-    sessionStorage.clear();
-    window.location.href = '/';
-
-});
-});
-</script>
-
+@include('student/ai-practice/quiz-dialog')
 @stack('scripts')
 </body>
 </html>

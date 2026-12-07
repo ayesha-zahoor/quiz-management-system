@@ -6,7 +6,6 @@
 @section('page-description', 'Manage subjects for your institute')
 
 
-
 @section('content')
 <div class="container-fluid px-0">
 
@@ -135,7 +134,7 @@
 </div>
 
 {{-- Messages --}}
-<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastBox"></div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="appToastBox" style="z-index:2000"></div>
 @endsection
 
 

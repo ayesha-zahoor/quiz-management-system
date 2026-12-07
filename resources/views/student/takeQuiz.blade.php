@@ -343,6 +343,11 @@
 
         .q-urdu { margin: -6px 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); color: var(--text-color);
                   font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Segoe UI', serif; font-size: 20px; line-height: 2.1; }
+                  .qh { position: sticky; top: 79px; z-index: 1010; /* was 92px */ }
+
+@media (max-width: 767.98px) {
+    .qh { top: 69px; }
+}
 </style>
 @endpush
 
@@ -626,11 +631,9 @@ async function play(question) {
 
         if (mode === 'ur') {
             const parts = [
-                question.question_text,
-                ...options.map(function (option, i) {
-                    return 'Option ' + (i + 1) + ': ' + option.option_text;
-                })
-            ];
+    question.question_text,
+    ...options.map(function (option) { return option.option_text; })
+];
 
             const response = await fetch('/api/student/speech/translate-batch', {
                 method: 'POST',
@@ -667,11 +670,8 @@ for (let i = 1; i < translatedParts.length; i++) {
 
     const label = URDU_LABELS[i - 1] || String(i);
 
-    await serverVoice(label, myRun, false);
-
-    if (myRun !== run) return;
-
-    await serverVoice(translatedParts[i], myRun, false);
+    // The letter and the answer are spoken in ONE request: "اے، <answer>"
+    await serverVoice(label + '، ' + translatedParts[i], myRun, false);
 }
         } else {
             const parts = [question.question_text];

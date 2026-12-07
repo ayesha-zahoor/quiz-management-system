@@ -17,71 +17,74 @@
 <div class="container-fluid px-0">
 
     {{-- ================= Header banner ================= --}}
-    <section class="me-header">
+  
+<section class="me-header">
 
-        <div class="me-cover">
-            <div class="me-institute">
-                <div class="me-institute-logo">
-                    @if(!empty($institute->logo))
-                        <img src="{{ asset('storage/'.$institute->logo) }}" alt="Institute logo">
-                    @else
-                        <i class="bi bi-building"></i>
-                    @endif
-                </div>
-                <div>
-                    <small>Institute</small>
-                    <strong>{{ $institute->name ?? '—' }}</strong>
-                </div>
+    <div class="me-body">
+
+        <div class="me-avatar-wrap">
+            <div class="me-avatar" id="headerAvatar">
+                @if($user->profile_image)
+                    <img src="{{ asset('storage/'.$user->profile_image) }}" alt="Profile photo">
+                @else
+                    <span>{{ strtoupper($initials) }}</span>
+                @endif
+            </div>
+
+            <button type="button" class="me-avatar-edit" id="avatarEditBtn"
+                    title="Change photo" aria-label="Change photo">
+                <i class="bi bi-camera-fill"></i>
+            </button>
+        </div>
+
+        <div class="me-info">
+            <span class="profile-label">INSTITUTE ADMINISTRATOR</span>
+            <h2>{{ $user->name }}</h2>
+            <p><i class="bi bi-envelope"></i> {{ $user->email }}</p>
+
+            <div class="me-badges">
+                <span class="badge-pill role">
+                    <i class="bi bi-shield-check"></i> Institute Admin
+                </span>
+
+                @if($instStatus)
+                    <span class="badge-pill {{ $statusKind }}">
+                        <i class="bi bi-circle-fill"></i>
+                        Institute {{ $instStatus }}
+                    </span>
+                @endif
             </div>
         </div>
 
-        <div class="me-body">
-
-            <div class="me-avatar-wrap">
-                <div class="me-avatar" id="headerAvatar">
-                    @if($user->profile_image)
-                        <img src="{{ asset('storage/'.$user->profile_image) }}" alt="Profile photo">
-                    @else
-                        <span>{{ strtoupper($initials) }}</span>
-                    @endif
-                </div>
-
-                <button type="button" class="me-avatar-edit" id="avatarEditBtn" title="Change photo" aria-label="Change photo">
-                    <i class="bi bi-camera-fill"></i>
-                </button>
+        <div class="me-institute">
+            <div class="me-institute-logo">
+                @if(!empty($institute->logo))
+                    <img src="{{ asset('storage/'.$institute->logo) }}" alt="Institute logo">
+                @else
+                    <i class="bi bi-mortarboard"></i>
+                @endif
             </div>
-
-            <div class="me-info">
-                <h2>{{ $user->name }}</h2>
-                <p><i class="bi bi-envelope"></i> {{ $user->email }}</p>
-
-                <div class="me-badges">
-                    <span class="badge-pill role"><i class="bi bi-shield-check"></i> Institute Admin</span>
-
-                    @if($instStatus)
-                        <span class="badge-pill {{ $statusKind }}"><i class="bi bi-dot"></i> Institute {{ $instStatus }}</span>
-                    @endif
-                </div>
+            <div>
+                <small>Managing Institute</small>
+                <strong>{{ $institute->name ?? '—' }}</strong>
             </div>
-
-            <div class="me-stats">
-                <div>
-                    <small>Admin ID</small>
-                    <strong>#{{ $user->id }}</strong>
-                </div>
-                <div>
-                    <small>Member since</small>
-                    <strong>{{ optional($user->created_at)->format('M j, Y') ?? '—' }}</strong>
-                </div>
-                <div>
-                    <small>Account</small>
-                    <strong class="text-ok">Active</strong>
-                </div>
-            </div>
-
         </div>
 
-    </section>
+        <div class="me-stats">
+            <div>
+                <small>Admin ID</small>
+                <strong>#{{ $user->id }}</strong>
+            </div>
+            <div>
+                <small>Member Since</small>
+                <strong>{{ optional($user->created_at)->format('M j, Y') ?? '—' }}</strong>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
 
 
     <div class="row g-4">
@@ -189,7 +192,7 @@
                     </li>
                     <li>
                         <i class="bi bi-telephone"></i>
-                        <div><small>Contact</small><strong>{{ $institute->Contact ?? '—' }}</strong></div>
+                        <div><small>Contact</small><strong>{{ $institute->phone ?? '—' }}</strong></div>
                     </li>
                     <li>
                         <i class="bi bi-geo-alt"></i>
@@ -212,16 +215,7 @@
 
             </section>
 
-            <section class="me-card note-card">
-                <div class="me-icon"><i class="bi bi-lock"></i></div>
-                <div>
-                    <h6>Password</h6>
-                    <p>
-                        For security, your password can only be changed by the Super Admin.
-                        Contact them if you need it reset.
-                    </p>
-                </div>
-            </section>
+           
 
         </div>
 
@@ -238,50 +232,19 @@
 @push('styles')
 <style>
 
-    .me-header,
-    .me-card {
-        background: var(--white);
-        border: 1px solid var(--slate-light);
-        border-radius: 16px;
-        box-shadow: var(--shadow-sm);
-    }
+   .me-card {
+    background: var(--background-color);
+    border: 1px solid var(--secondary-color);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+}
 
     /* ---------- Header banner ---------- */
-    .me-header { overflow: hidden; margin-bottom: 24px; }
+   
 
-    .me-cover {
-        position: relative;
-        height: 150px;
-        background: linear-gradient(120deg, var(--primary-color), var(--primary-dark));
-        overflow: hidden;
-    }
+   
 
-    .me-cover::before,
-    .me-cover::after {
-        content: "";
-        position: absolute;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.14);
-        pointer-events: none;
-    }
-    .me-cover::before { width: 300px; height: 300px; right: -80px; top: -150px; }
-    .me-cover::after  { width: 180px; height: 180px; right: 190px; bottom: -120px; }
-
-    .me-institute {
-        position: absolute;
-        top: 18px;
-        right: 20px;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 14px 8px 8px;
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(6px);
-        max-width: calc(100% - 40px);
-    }
-
+   
     .me-institute-logo {
         width: 38px;
         height: 38px;
@@ -294,61 +257,7 @@
         justify-content: center;
         overflow: hidden;
     }
-    .me-institute-logo img { width: 100%; height: 100%; object-fit: cover; }
-
-    .me-institute small { display: block; color: var(--slate); font-size: 11px; line-height: 1.1; }
-    .me-institute strong { display: block; color: var(--navy); font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
-
-    .me-body {
-        display: flex;
-        align-items: flex-end;
-        gap: 22px;
-        padding: 0 28px 24px;
-    }
-
-    .me-avatar-wrap { position: relative; flex: 0 0 auto; margin-top: -62px; }
-
-    .me-avatar {
-        width: 124px;
-        height: 124px;
-        border-radius: 50%;
-        border: 5px solid var(--white);
-        background: var(--primary-color);
-        color: var(--on-primary);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 36px;
-        font-weight: 700;
-        overflow: hidden;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
-    }
-    .me-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-    .me-avatar-edit {
-        position: absolute;
-        right: 2px;
-        bottom: 6px;
-        width: 36px;
-        height: 36px;
-        border: 3px solid var(--white);
-        border-radius: 50%;
-        background: var(--navy);
-        color: var(--white);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-        cursor: pointer;
-        transition: transform 0.2s ease, background 0.2s ease;
-    }
-    .me-avatar-edit:hover { background: var(--secondary-color); transform: scale(1.08); }
-
-    .me-info { flex: 1; min-width: 0; padding-top: 14px; }
-    .me-info h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.4px; color: var(--text-color); overflow-wrap: anywhere; }
-    .me-info p { margin: 4px 0 10px; color: var(--slate); font-size: 14px; overflow-wrap: anywhere; }
-    .me-info p i { margin-right: 6px; }
-
+    
     .me-badges { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .badge-pill {
@@ -367,9 +276,7 @@
     .badge-pill.bad  { background: #fee2e2; color: #b91c1c; }
     .badge-pill i.bi-dot { font-size: 18px; margin: -4px -4px -4px -6px; }
 
-    .me-stats { display: flex; gap: 28px; padding-top: 14px; }
-    .me-stats small { display: block; color: var(--slate); font-size: 11px; margin-bottom: 2px; }
-    .me-stats strong { display: block; font-size: 14px; color: var(--text-color); white-space: nowrap; }
+   
     .text-ok { color: var(--success) !important; }
 
     /* ---------- Cards ---------- */
@@ -511,6 +418,315 @@
         .me-footer { flex-direction: column; align-items: stretch; }
         .me-footer .d-flex { justify-content: flex-end; }
     }
+
+.me-header {
+    background: var(--primary-color);
+    color: var(--background-color);
+    border: 1px solid var(--primary-color);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 24px;
+    overflow: hidden;
+}
+
+.me-header .profile-label,
+.me-header .me-info h2,
+.me-header .me-info p,
+.me-header .me-info p i,
+.me-header .me-institute small,
+.me-header .me-institute strong,
+.me-header .me-stats small,
+.me-header .me-stats strong {
+    color: var(--background-color);
+}
+
+.me-header .me-avatar {
+    background: var(--secondary-color);
+    color: var(--background-color);
+    border-color: var(--background-color);
+}
+
+.me-header .me-avatar-edit {
+    background: var(--accent-color);
+    color: var(--text-color);
+    border-color: var(--background-color);
+}
+
+.me-header .me-institute {
+    background: var(--secondary-color);
+}
+
+.me-header .me-institute-logo {
+    background: var(--background-color);
+    color: var(--primary-color);
+}
+
+.me-header .badge-pill {
+    background: var(--secondary-color);
+    color: var(--background-color);
+}
+
+.me-header .me-stats {
+    border-left-color: var(--backgroundcolor);
+}
+
+.me-body {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 25px 28px;
+}
+
+.me-avatar-wrap {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.me-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 14px;
+    border: 1px solid var(--slate-light);
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 700;
+    overflow: hidden;
+}
+
+.me-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.me-avatar-edit {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--white);
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: var(--on-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.me-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-label {
+    display: inline-block;
+    margin-bottom: 5px;
+    color: var(--primary-dark);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.me-info h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+}
+
+.me-info p {
+    margin: 5px 0 10px;
+    color: var(--slate);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.me-info p i {
+    margin-right: 6px;
+}
+
+.me-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.badge-pill.role {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+}
+
+.badge-pill.ok {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.badge-pill.warn {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.badge-pill.bad {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.me-institute {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 13px;
+    background: var(--primary-light);
+    border-radius: 10px;
+    max-width: 210px;
+}
+
+.me-institute-logo {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--primary-dark);
+    font-size: 20px;
+}
+
+.me-institute-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.me-institute small {
+    display: block;
+    color: var(--slate);
+    font-size: 10px;
+}
+
+.me-institute strong {
+    display: block;
+    color: var(--primary-dark);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.me-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-left: 20px;
+    border-left: 1px solid var(--slate-light);
+}
+
+.me-stats small {
+    display: block;
+    color: var(--slate);
+    font-size: 10px;
+    margin-bottom: 3px;
+}
+
+.me-stats strong {
+    display: block;
+    color: var(--text-color);
+    font-size: 12px;
+}
+
+@media (max-width: 991.98px) {
+    .me-body {
+        flex-wrap: wrap;
+    }
+
+    .me-info {
+        flex: 1 1 calc(100% - 125px);
+    }
+
+    .me-institute {
+        margin-left: 0;
+    }
+
+    .me-stats {
+        flex-direction: row;
+        border-left: 0;
+        border-top: 1px solid var(--slate-light);
+        padding: 15px 0 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .me-body {
+        padding: 20px;
+        gap: 16px;
+    }
+
+    .me-avatar {
+        width: 76px;
+        height: 76px;
+        font-size: 24px;
+    }
+
+    .me-info h2 {
+        font-size: 18px;
+    }
+
+    .me-institute {
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .me-stats {
+        gap: 25px;
+    }
+}
+.me-card .save-btn,
+.me-card .btn-primary {
+    background-color: var(--primary-color) !important;
+    border-color: var(--primary-color) !important;
+    color: var(--background-color) !important;
+}
+
+.me-card .save-btn:hover,
+.me-card .btn-primary:hover {
+    background-color: var(--secondary-color) !important;
+    border-color: var(--secondary-color) !important;
+    color: var(--background-color) !important;
+}
+
+.me-card .save-btn:focus,
+.me-card .btn-primary:focus {
+    box-shadow: 0 0 0 3px var(--accent-color) !important;
+}
+
+.me-card .save-btn:disabled {
+    background-color: var(--primary-color) !important;
+    border-color: var(--primary-color) !important;
+    color: var(--background-color) !important;
+    opacity: 0.65;
+}
+
 
 </style>
 @endpush

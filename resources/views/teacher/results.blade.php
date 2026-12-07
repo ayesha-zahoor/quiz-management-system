@@ -178,7 +178,7 @@
             if (!res.ok || !json.success) throw new Error(json.message || 'Could not load results.');
             return json.data;
         })
-}
+        
         .then(data => {
             quizzes = data.quizzes || [];
             $('kQuizzes').textContent  = data.stats.quizzes;
@@ -192,6 +192,7 @@
             $('err').hidden = false;
             $('list').innerHTML = '<div class="res-empty">Results are unavailable right now.</div>';
         });
+        }   
         Perm.gate('view_results', loadResults, function () {
     $('err').textContent = 'You do not have permission to view results.';
     $('err').hidden = false;

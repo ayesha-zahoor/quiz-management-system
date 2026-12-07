@@ -369,6 +369,81 @@
         .page-head .btn { width: 100%; }
         .pager-bar { justify-content: center; }
     }
+
+/* Theme-based Student Management colors */
+
+.icon-box {
+    background: color-mix(in srgb, var(--secondary-color) 15%, var(--background-color));
+    color: var(--primary-color);
+}
+
+.student-table thead th {
+    background: var(--background-color);
+    color: var(--text-color);
+}
+
+.student-cell small {
+    color: var(--secondary-color);
+}
+
+.student-avatar,
+.class-tag,
+.attempt-pill,
+.edit-btn {
+    background: color-mix(in srgb, var(--secondary-color) 15%, var(--background-color));
+    color: var(--primary-color);
+}
+
+.delete-btn,
+.delete-icon {
+    background: color-mix(in srgb, var(--accent-color) 15%, var(--background-color));
+    color: var(--accent-color);
+}
+
+.field-error {
+    color: var(--accent-color);
+}
+
+.photo-preview {
+    border-color: var(--secondary-color);
+}
+
+/* Primary buttons */
+.btn-primary {
+    background-color: var(--primary-color) !important;
+    border-color: var(--primary-color) !important;
+    color: var(--background-color) !important;
+}
+
+.btn-primary:hover {
+    background-color: var(--secondary-color) !important;
+    border-color: var(--secondary-color) !important;
+    color: var(--background-color) !important;
+}
+
+.btn-primary:focus {
+    box-shadow: 0 0 0 3px var(--accent-color) !important;
+}
+
+/* Danger buttons */
+.btn-danger {
+    background-color: var(--accent-color) !important;
+    border-color: var(--accent-color) !important;
+    color: var(--background-color) !important;
+}
+
+/* Light buttons */
+.btn-light {
+    background-color: var(--background-color) !important;
+    border-color: var(--secondary-color) !important;
+    color: var(--text-color) !important;
+}
+
+/* White Bootstrap utility backgrounds */
+.bg-white {
+    background-color: var(--background-color) !important;
+}
+
 </style>
 @endpush
 
@@ -467,6 +542,7 @@
     });
 
     $('#studentClass').html(options);
+    if (selectedId) $('#studentClass').val(String(selectedId));
 
     console.log('Dropdown options after update:', $('#studentClass option').length);
 },

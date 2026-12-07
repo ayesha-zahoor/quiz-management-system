@@ -15,6 +15,7 @@ class ForgotPasswordController extends Controller
 {
     public function sendOtp(Request $request)
     {
+
         $request->validate([
             'email' => ['required', 'email'],
         ]);
@@ -23,7 +24,7 @@ class ForgotPasswordController extends Controller
 
         $user = User::where('email', $email)->first();
 
-        if (!$user || !$user->recovery_email || !$user->recovery_email_verified) {
+        if (!$user || !$user->recovery_email) {
             return response()->json([
                 'message' => 'If the account is eligible, an OTP will be sent to its recovery email.'
             ]);

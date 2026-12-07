@@ -7,7 +7,7 @@
 
 <style>
     /* All colors come from the layout's theme variables (set from the database). */
-    .sd { max-width: 1180px; margin: 0 auto; }
+    .sd { max-width: 1180px; margin: 0 auto; --ring-track: color-mix(in srgb, var(--text-color) 12%, var(--surface-color)); }
 
     /* ---------- Header ---------- */
     .sd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
@@ -45,10 +45,9 @@
     .sd-progress { padding: 26px 28px; display: flex; align-items: center; gap: 34px; flex-wrap: wrap; }
     .sd-ring { position: relative; width: 190px; height: 190px; flex: 0 0 auto; }
     .sd-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .sd-ring circle { fill: none; stroke-width: 13; transition: stroke-dasharray .9s cubic-bezier(.2,.7,.2,1); }
-    .sd-ring-track { stroke: var(--border-color); }
-    .sd-ring-done  { stroke: var(--primary-color); }
-    .sd-ring-open  { stroke: var(--accent-color); }
+    .sd-ring circle { fill: none; stroke-width: 13; }
+    .sd-ring-track { stroke: var(--ring-track); }
+    .sd-ring-done  { stroke: var(--primary-color); stroke-linecap: round; transition: stroke-dasharray .9s cubic-bezier(.2,.7,.2,1); }
     .sd-ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
     .sd-ring-pct { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 40px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
     .sd-ring-sub { color: var(--muted-color); font-size: 12px; margin-top: 4px; }
@@ -58,6 +57,9 @@
     .sd-legend p { color: var(--muted-color); margin: 0 0 18px; }
     .sd-leg-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--border-color); font-weight: 600; }
     .sd-dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; }
+    .sd-dot-earned { background: var(--primary-color); }
+    .sd-dot-missed { background: var(--ring-track); }
+    .sd-dot-open   { background: var(--accent-color); }
     .sd-leg-row b { margin-left: auto; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17px; }
 
     .sd-next { position: relative; overflow: hidden; padding: 28px; display: flex; flex-direction: column; justify-content: space-between;
@@ -72,7 +74,7 @@
 
     @media (max-width: 1000px) { .sd-kpis { grid-template-columns: repeat(2, 1fr); } .sd-row { grid-template-columns: 1fr; } }
     @media (max-width: 520px)  { .sd-title { font-size: 26px; } .sd-num { font-size: 36px; } .sd-progress { padding: 22px; gap: 22px; } .sd-ring { margin: 0 auto; } }
-    @media (prefers-reduced-motion: reduce) { .sd-ring circle, .sd-kpi, .sd-next-btn { transition: none; } .is-loading .sd-num { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .sd-ring-done, .sd-kpi, .sd-next-btn { transition: none; } .is-loading .sd-num { animation: none; } }
 </style>
 
 <div class="student-content">
@@ -123,11 +125,10 @@
     {{-- Progress ring + next step --}}
     <section class="sd-row">
         <article class="sd-card sd-progress">
-            <div class="sd-ring" role="img" aria-label="Completion progress">
+            <div class="sd-ring" role="img" aria-label="Score progress">
                 <svg viewBox="0 0 120 120">
                     <circle class="sd-ring-track" cx="60" cy="60" r="52"/>
-                    <circle class="sd-ring-open"  id="sd-arc-open" cx="60" cy="60" r="52" stroke-dasharray="0 326.7"/>
-                    <circle class="sd-ring-done"  id="sd-arc-done" cx="60" cy="60" r="52" stroke-dasharray="0 326.7"/>
+                    <circle class="sd-ring-done" id="sd-arc-done" cx="60" cy="60" r="52" stroke-dasharray="0 326.7"/>
                 </svg>
                 <div class="sd-ring-center">
                     <div class="sd-ring-pct"><span id="sd-pct">0</span>%</div>
@@ -137,8 +138,9 @@
             <div class="sd-legend">
                 <h5>Your progress</h5>
                 <p id="sd-summary">Loading your numbers...</p>
-                <div class="sd-leg-row"><span class="sd-dot" style="background:var(--primary-color)"></span>Completed<b id="sd-leg-done">0</b></div>
-                <div class="sd-leg-row"><span class="sd-dot" style="background:var(--accent-color)"></span>In progress<b id="sd-leg-open">0</b></div>
+                <div class="sd-leg-row"><span class="sd-dot sd-dot-earned"></span>Marks earned<b id="sd-leg-earned">0</b></div>
+                <div class="sd-leg-row"><span class="sd-dot sd-dot-missed"></span>Marks not earned<b id="sd-leg-missed">0</b></div>
+                <div class="sd-leg-row"><span class="sd-dot sd-dot-open"></span>Quizzes in progress<b id="sd-leg-open">0</b></div>
             </div>
         </article>
 
@@ -159,7 +161,6 @@
 </div>
 
 <script>
-
 (function () {
     const API_URL = "/api/student/dashboard";
     const ME_URL = "/api/me";
@@ -230,9 +231,6 @@
 
             $('sd-name').textContent = ', ' + user.name.split(' ')[0];
 
-            if (user.institute && user.institute.name) {
-                $('studentInstituteName').textContent = user.institute.name;
-            }
         } catch (error) {
             // Keep the existing header defaults.
         }
@@ -311,46 +309,31 @@
             countUp($('sd-completed'), Number(data.completed_attempts || 0));
             countUp($('sd-progress'), Number(data.in_progress_attempts || 0));
 
-            $('sd-leg-done').textContent = data.completed_attempts;
-            $('sd-leg-open').textContent = data.in_progress_attempts;
+            // Marks legend
+            const earned = Number(data.earned_marks || 0);
+            const possible = Number(data.possible_marks || 0);
+            $('sd-leg-earned').textContent = earned;
+            $('sd-leg-missed').textContent = Math.max(0, possible - earned);
+            $('sd-leg-open').textContent = Number(data.in_progress_attempts || 0);
 
+            // Ring = marks earned out of marks possible
             const percentage = Math.min(
                 100,
                 Math.max(0, Number(data.score_percentage || 0))
             );
-
             const doneLength = CIRC * percentage / 100;
-            const remainingLength = CIRC - doneLength;
 
             $('sd-pct').textContent = Number.isInteger(percentage)
                 ? percentage
                 : percentage.toFixed(1);
 
-            if (Number(data.possible_marks || 0) > 0) {
-                $('sd-summary').textContent =
-                    'You earned ' + data.earned_marks + ' out of ' +
-                    data.possible_marks + ' marks.';
-            } else {
-                $('sd-summary').textContent =
-                    'Complete a quiz to see your score here.';
-            }
+            $('sd-summary').textContent = possible > 0
+                ? 'You earned ' + earned + ' out of ' + possible + ' marks.'
+                : 'Complete a quiz to see your score here.';
 
             const completedArc = $('sd-arc-done');
-            const remainingArc = $('sd-arc-open');
-
-            completedArc.style.strokeDashoffset = 0;
-            remainingArc.style.strokeDashoffset = -doneLength;
-
             requestAnimationFrame(() => {
-                completedArc.setAttribute(
-                    'stroke-dasharray',
-                    doneLength + ' ' + CIRC
-                );
-
-                remainingArc.setAttribute(
-                    'stroke-dasharray',
-                    remainingLength + ' ' + CIRC
-                );
+                completedArc.setAttribute('stroke-dasharray', doneLength + ' ' + CIRC);
             });
 
             setNext(data);

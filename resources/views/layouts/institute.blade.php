@@ -549,6 +549,8 @@
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
+        .brand-icon.has-logo { background: #fff; overflow: hidden; }
+.brand-icon img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
     </style>
 
     {{-- Apply the last known institute colors immediately, so the page doesn't flash the default colors --}}
@@ -596,15 +598,16 @@
     <aside class="app-sidebar" id="appSidebar">
 
         <div class="sidebar-brand">
-            <div class="brand-icon">
-                <i class="bi bi-patch-question-fill"></i>
-            </div>
+    <div class="brand-icon" id="brandLogoBox">
+        <i class="bi bi-patch-question-fill" id="brandIcon"></i>
+        <img id="brandLogo" src="" alt="" class="d-none">
+    </div>
 
-            <div class="brand-text">
-                <strong>Quiz Management</strong>
-                <span>Learning Platform</span>
-            </div>
-        </div>
+    <div class="brand-text">
+        <strong id="brandName">Quiz Management</strong>
+        <span>Learning Platform</span>
+    </div>
+</div>
 
         <nav class="sidebar-nav">
             <div class="sidebar-section-label">Main</div>
@@ -839,6 +842,19 @@
                 localStorage.setItem('admin_id', user.id);
                 setProfileLinks(user.id);
             }
+            const institute = response?.data?.institute;
+
+if (institute?.name) $('#brandName').text(institute.name);
+
+if (institute?.logo) {
+    const img = document.getElementById('brandLogo');
+    img.onload = function () {
+        img.classList.remove('d-none');
+        $('#brandIcon').addClass('d-none');
+        $('#brandLogoBox').addClass('has-logo');
+    };
+    img.src = '/storage/' + institute.logo;
+}
             
             // Lets any page react (for example the dashboard greeting)
             $(document).trigger('user:loaded', [user]);
@@ -879,7 +895,60 @@
             }
         });
     });
+$.ajaxPrefilter(function (opts, orig, jqXHR) {
+    jqXHR.fail(function (xhr) {
+        const msg = xhr.responseJSON?.message || '';
+        if (!/SQLSTATE|Exception|\.php/.test(msg)) return;
 
+        const dup = /\b1062\b/.test(msg);
+        const key = (/for key '([^']+)'/.exec(msg) || [])[1] || '';
+
+        // Duplicate value: show it under the matching input in the open modal
+        if (dup) {
+            const names = $('.modal.show [name]').map((i, el) => el.name).get()
+                .filter(n => key.includes(n))
+                .sort((a, b) => b.length - a.length);
+
+            if (names.length) {
+                const $input = $('.modal.show [name="' + names[0] + '"]');
+                const label = $('.modal.show label[for="' + $input.attr('id') + '"]').text().trim().toLowerCase() || 'value';
+                const text = 'This ' + label + ' is already in use. Please enter a different one.';
+
+                xhr.status = 422;
+                xhr.responseJSON = { message: text, errors: { [names[0]]: [text] } };
+                return;
+            }
+        }
+
+        xhr.responseJSON.message =
+            dup                  ? 'This record already exists. Please use a different value.' :
+            /\b1451\b/.test(msg) ? "This can't be deleted because it is still in use." :
+            'Something went wrong. Please try again.';
+            
+    });
+});
+
+// Show alert() as a toast, and create the toast container if the page doesn't have one
+window.alert = function (message) {
+    let box = $('#appToastBox');
+    if (!box.length) {
+        box = $('<div id="appToastBox" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:2000"></div>').appendTo('body');
+    }
+
+    const ok = /success|saved|updated|created|deleted/i.test(message);
+    const el = $(`
+        <div class="toast align-items-center border-0 text-bg-${ok ? 'success' : 'danger'}" role="alert">
+            <div class="d-flex">
+                <div class="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>`);
+
+    el.find('.toast-body').text(message);
+    box.append(el);
+    el.on('hidden.bs.toast', () => el.remove());
+    new bootstrap.Toast(el[0], { delay: 4500 }).show();
+};
 </script>
 
 @stack('scripts')

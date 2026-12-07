@@ -264,7 +264,7 @@
                 }
                 return json.data;
             })
-}
+
 
         .then(d => {
             data = d;
@@ -294,6 +294,7 @@
             $('err').hidden = false;
             $('rows').innerHTML = '<tr><td colspan="7" class="rd-empty">Nothing to show.</td></tr>';
         });
+}
         Perm.gate('view_results', loadResults, function () {
     $('quizTitle').textContent = 'No access';
     $('err').textContent = 'You do not have permission to view results.';

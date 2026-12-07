@@ -104,10 +104,7 @@
                     <i class="bi bi-search"></i>
                     <input type="search" id="instituteSearch" placeholder="Search institutes" aria-label="Search institutes">
                 </div>
-               <!-- <button type="button" class="btn btn-primary" id="openPermissionsBtn"
-    data-bs-toggle="modal" data-bs-target="#permissionsModal">
-    Manage Permissions
-</button> -->
+            
                
             </div>
         </div>
@@ -140,51 +137,7 @@
             </table>
         </div>
     </div>
-    <!-- Permission Modal -->
-     <!-- <div class="modal fade" id="permissionsModal" tabindex="-1"
-    aria-labelledby="permissionsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div>
-                    <h5 class="modal-title" id="permissionsModalLabel">
-                        Manage Role Permissions
-                    </h5>
-                    <p class="text-muted small mb-0">
-                        Select which actions each role is allowed to perform.
-                    </p>
-                </div>
-                <button type="button" class="btn-close"
-                    data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
 
-            <div class="modal-body">
-                <div class="mb-4">
-                    <label for="permissionRole" class="form-label">
-                        Select Role
-                    </label>
-                    <select id="permissionRole" class="form-select">
-                        <option value="">Loading roles...</option>
-                    </select>
-                </div>
-
-                <div id="permissionMessage" class="mb-3"
-                    role="status" aria-live="polite"></div>
-
-                <div id="permissionList">
-                    <p class="text-muted">Select a role to load permissions.</p>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary"
-                    data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary"
-                    id="savePermissionsBtn">Save Permissions</button>
-            </div>
-        </div>
-    </div>
-</div> -->
 @endsection
 
 @push('styles')
@@ -519,12 +472,12 @@
         if (status === 'suspended') return 'status-warning';
         return 'status-danger';
     }
-    // Expired licenses are never shown as active (a manual suspension stays a suspension)
+
 function effectiveStatus(i) {
     if (i.status === 'suspended') return 'suspended';
     const d = daysLeft(i.license_expires_at);
     if (d !== null && d < 0) return 'expired';
-    return i.status;
+  return 'active';
 }
 
     function countUp(selector, target) {
