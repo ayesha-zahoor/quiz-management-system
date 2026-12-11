@@ -1,156 +1,94 @@
-
+{{-- resources/views/student/review-answers.blade.php --}}
 @extends('layouts.student')
 
 @section('title', 'Review Answers')
 
 @section('content')
 <style>
-    .review-wrap { max-width: 900px; margin: auto; }
-    .review-header { margin-bottom: 24px; }
-    .review-title { font-size: 30px; font-weight: 800; margin-bottom: 6px; }
-    .review-subtitle { color: var(--muted-color); }
+    .rv { --st-w: 900px; }
 
-    .review-summary {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        padding: 20px;
-        margin-bottom: 22px;
-        background: var(--surface-color);
-        border: 1px solid var(--border-color);
-        border-radius: 16px;
-    }
+    .rv-summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; margin-bottom: 20px; overflow: hidden; background: var(--border-color); }
+    .rv-stat { padding: 18px 20px; background: var(--surface-color); }
+    .rv-stat b { display: block; font: 800 24px/1.1 'Plus Jakarta Sans', sans-serif; letter-spacing: -.03em; }
+    .rv-stat span { font-size: 12px; color: var(--muted-color); }
+    .rv-stat.ok b { color: var(--success); }
+    .rv-stat.bad b { color: var(--danger); }
 
-    .summary-item { min-width: 110px; }
-    .summary-item b { display: block; font-size: 22px; font-weight: 800; }
-    .summary-item span { color: var(--muted-color); font-size: 12px; }
+    .rv-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .rv-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface-color); color: var(--text-color); font-size: 13px; font-weight: 700; }
+    .rv-tab b { padding: 0 8px; border-radius: 999px; background: var(--background-color); color: var(--muted-color); font-size: 11px; line-height: 20px; }
+    .rv-tab:hover { border-color: var(--primary-color); }
+    .rv-tab.active { border-color: var(--primary-color); background: var(--primary-soft); color: var(--secondary-color); }
 
-    .review-question {
-        padding: 22px;
-        margin-bottom: 18px;
-        background: var(--surface-color);
-        border: 1px solid var(--border-color);
-        border-radius: 16px;
-    }
+    .rv-q { margin-bottom: 16px; padding: 22px; border-left: 4px solid var(--border-color); animation: st-appear .3s ease both; }
+    .rv-q.correct { border-left-color: var(--success); }
+    .rv-q.wrong { border-left-color: var(--danger); }
+    .rv-q.skipped { border-left-color: var(--warning); }
+    .rv-q-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .rv-q-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .rv-q-head small { margin-left: auto; color: var(--muted-color); }
+    .rv-text { font-size: 16px; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
+    .rv-img { display: block; max-width: 100%; max-height: 260px; margin: 12px 0; border-radius: 12px; object-fit: contain; }
 
-    .question-heading {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 14px;
-    }
+    .rv-opt { display: flex; align-items: center; gap: 12px; margin-top: 9px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--background-color); }
+    .rv-opt.correct { border-color: var(--success); background: var(--success-soft); color: var(--success-ink); }
+    .rv-opt.wrong { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-ink); }
+    .rv-letter { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border-radius: 8px; background: rgba(0, 0, 0, .07); font-weight: 800; }
+    .rv-opt-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .rv-opt-img { display: block; max-width: 130px; max-height: 100px; margin-top: 8px; object-fit: contain; }
+    .rv-tag { font-size: 12px; font-weight: 800; white-space: nowrap; }
 
-    .question-heading h3 { font-size: 16px; font-weight: 800; margin: 0; }
-    .question-marks { color: var(--muted-color); font-size: 12px; white-space: nowrap; }
+    .rv-note { margin-top: 14px; font-size: 13px; font-weight: 700; color: var(--muted-color); }
+    .correct > .rv-note { color: var(--success-ink); }
+    .wrong > .rv-note { color: var(--danger-ink); }
+    .skipped > .rv-note { color: var(--warning-ink); }
 
-    .question-text { font-size: 16px; font-weight: 600; line-height: 1.7; }
-    .question-image { display: block; max-width: 100%; max-height: 260px; object-fit: contain; margin: 12px 0; border-radius: 10px; }
+    .rv-foot { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
-    .review-option {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 14px;
-        margin-top: 9px;
-        border: 1px solid var(--border-color);
-        border-radius: 11px;
-        background: var(--background-color);
-    }
-
-    .review-option.correct {
-        border-color: #16a34a;
-        background: #dcfce7;
-        color: #166534;
-    }
-
-    .review-option.incorrect {
-        border-color: #dc2626;
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    .option-letter {
-        width: 28px;
-        height: 28px;
-        flex: 0 0 28px;
-        display: grid;
-        place-items: center;
-        border-radius: 8px;
-        background: rgba(0,0,0,.07);
-        font-weight: 800;
-    }
-
-    .option-content { flex: 1; min-width: 0; }
-    .option-image { display: block; max-width: 130px; max-height: 100px; object-fit: contain; margin-top: 8px; }
-
-    .option-status { font-size: 12px; font-weight: 800; white-space: nowrap; }
-
-    .question-feedback {
-        margin-top: 13px;
-        font-size: 13px;
-        font-weight: 700;
-    }
-
-    .question-feedback.correct { color: #15803d; }
-    .question-feedback.incorrect { color: #b91c1c; }
-
-    .review-error {
-        padding: 18px;
-        border: 1px solid #fecaca;
-        border-radius: 12px;
-        background: #fef2f2;
-        color: #b91c1c;
-    }
-
-    .review-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-
-    @media (max-width: 600px) {
-        .review-question { padding: 16px; }
-        .question-heading { flex-direction: column; }
-        .option-status { white-space: normal; text-align: right; }
+    @media (max-width: 700px) {
+        .rv-summary { grid-template-columns: repeat(2, 1fr); }
+        .rv-q { padding: 16px; }
+        .rv-tag { white-space: normal; text-align: right; }
     }
 </style>
 
 <div class="student-content">
-    <div class="review-wrap">
-        <header class="review-header">
-            <h1 class="review-title">Review Your Answers</h1>
-            <p class="review-subtitle" id="reviewQuizTitle">Loading quiz review...</p>
+    <div class="st-page rv">
+
+        <a class="st-back" href="{{ url('/student/result-quiz/' . $quiz->id) }}"><i class="bi bi-arrow-left"></i> Back to my result</a>
+
+        <header class="st-head">
+            <div>
+                <h1 class="st-title">Review your answers</h1>
+                <p class="st-sub" id="rvQuiz">Loading quiz review...</p>
+            </div>
         </header>
 
-        <div id="reviewError" class="review-error" hidden></div>
+        <div class="st-alert" id="rvAlert" hidden>
+            <i class="bi bi-exclamation-circle fs-5"></i>
+            <span id="rvAlertText"></span>
+            <button type="button" id="rvReload">Reload</button>
+        </div>
 
-        <div id="reviewContent" hidden>
-            <div class="review-summary">
-                <div class="summary-item">
-                    <b id="reviewScore">0</b>
-                    <span>Your score</span>
-                </div>
-                <div class="summary-item">
-                    <b id="reviewPercentage">0%</b>
-                    <span>Percentage</span>
-                </div>
-                <div class="summary-item">
-                    <b id="reviewCorrect">0</b>
-                    <span>Correct answers</span>
-                </div>
-                <div class="summary-item">
-                    <b id="reviewIncorrect">0</b>
-                    <span>Incorrect answers</span>
-                </div>
-            </div>
+        <div id="rvContent" hidden>
+            <section class="st-card rv-summary" aria-label="Summary">
+                <div class="rv-stat"><b id="sScore">0</b><span>Your score</span></div>
+                <div class="rv-stat"><b id="sPct">0%</b><span>Percentage</span></div>
+                <div class="rv-stat ok"><b id="sCorrect">0</b><span>Correct</span></div>
+                <div class="rv-stat bad"><b id="sWrong">0</b><span>Incorrect</span></div>
+                <div class="rv-stat"><b id="sSkipped">0</b><span>Skipped</span></div>
+            </section>
 
-            <div id="reviewQuestions"></div>
+            <div class="rv-tabs" id="rvTabs" role="group" aria-label="Filter questions"></div>
+            <div id="rvList"></div>
 
-            <div class="review-actions">
-                <a class="btn btn-institute px-4 py-2" href="{{ url('/student/results') }}">
-                    <i class="bi bi-arrow-left me-2"></i>Back to Results
-                </a>
-                <a class="btn btn-outline-secondary px-4 py-2" href="{{ url('/student/quizzes') }}">
-                    Browse Quizzes
-                </a>
+            <div class="rv-foot">
+                <a class="btn btn-institute px-4 py-2" href="{{ url('/student/results') }}"><i class="bi bi-graph-up-arrow me-2"></i>All my results</a>
+                <a class="st-btn" href="{{ url('/student/quizzes') }}"><i class="bi bi-journal-check"></i>Browse quizzes</a>
             </div>
         </div>
+
+        <div class="st-empty" id="rvLoading"><i class="bi bi-hourglass-split"></i><h3>Loading your review</h3></div>
     </div>
 </div>
 @endsection
@@ -158,153 +96,127 @@
 @push('scripts')
 <script>
 (function () {
-    const quizId = @json($quiz->id);
-    const token = localStorage.getItem('api_token');
-    const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const S = window.Student;
+    const QUIZ_ID = @json($quiz->id);
+    const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const $ = (id) => document.getElementById(id);
 
-    const headers = {
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest'
+    const NOTES = {
+        correct: 'You answered this question correctly.',
+        wrong: 'Your answer was incorrect. The correct answer is highlighted in green.',
+        skipped: 'You did not answer this question. The correct answer is highlighted in green.'
     };
 
-    if (token) {
-        headers['Authorization'] = 'Bearer ' + token;
-    }
+    const TABS = [['all', 'All'], ['wrong', 'Incorrect'], ['skipped', 'Skipped'], ['correct', 'Correct']];
 
-    const byId = id => document.getElementById(id);
+    let questions = [];     // each with .status: 'correct' | 'wrong' | 'skipped'
+    let tab = 'all';
 
-    function escapeHtml(value) {
-        return String(value ?? '').replace(/[&<>"']/g, function (char) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[char];
-        });
-    }
-
-    function safeUrl(url) {
-        return /^(https?:)?\/\//i.test(url || '') || /^\//.test(url || '') ? url : '';
+    function statusOf(q) {
+        if (q.is_correct) return 'correct';
+        return (q.options || []).some(function (o) { return o.is_selected; }) ? 'wrong' : 'skipped';
     }
 
     function showError(message) {
-        byId('reviewError').textContent = message;
-        byId('reviewError').hidden = false;
-        byId('reviewContent').hidden = true;
+        $('rvLoading').hidden = true;
+        $('rvContent').hidden = true;
+        $('rvAlertText').textContent = message;
+        $('rvAlert').hidden = false;
     }
 
-    function renderQuestions(questions) {
-        let correctCount = 0;
+    function optionHtml(o, i) {
+        let css = '', tag = '';
 
-        const html = questions.map(function (question, questionIndex) {
-            const options = question.options || [];
-            const isCorrect = Boolean(question.is_correct);
+        if (o.is_correct && o.is_selected) { css = 'correct'; tag = 'Your answer, correct'; }
+        else if (o.is_correct) { css = 'correct'; tag = 'Correct answer'; }
+        else if (o.is_selected) { css = 'wrong'; tag = 'Your answer'; }
 
-            if (isCorrect) correctCount++;
+        const img = S.safeUrl(o.image_url);
 
-            const optionHtml = options.map(function (option, optionIndex) {
-                let css = '';
-                let status = '';
+        return '<div class="rv-opt ' + css + '">' +
+            '<span class="rv-letter">' + (LETTERS[i] || (i + 1)) + '</span>' +
+            '<div class="rv-opt-body"><div>' + S.esc(o.option_text) + '</div>' +
+            (img ? '<img class="rv-opt-img" src="' + S.esc(img) + '" alt="" loading="lazy">' : '') + '</div>' +
+            (tag ? '<span class="rv-tag">' + tag + '</span>' : '') +
+            '</div>';
+    }
 
-                if (option.is_correct) {
-                    css = 'correct';
-                    status = 'Correct answer';
-                } else if (option.is_selected) {
-                    css = 'incorrect';
-                    status = 'Your answer';
-                }
+    function questionHtml(q, n) {
+        const img = S.safeUrl(q.image_url);
+        const marks = Number(q.marks_per_question) || 0;
+        const pill = { correct: '<span class="st-pill passed">Correct</span>', wrong: '<span class="st-pill failed">Incorrect</span>', skipped: '<span class="st-pill">Skipped</span>' }[q.status];
 
-                const image = safeUrl(option.image_url);
+        return '<article class="st-card rv-q ' + q.status + '">' +
+            '<div class="rv-q-head"><h3>Question ' + n + '</h3>' + pill + '<small>' + S.plural(marks, 'mark') + '</small></div>' +
+            '<div class="rv-text">' + S.esc(q.question_text) + '</div>' +
+            (img ? '<img class="rv-img" src="' + S.esc(img) + '" alt="Question image" loading="lazy">' : '') +
+            '<div>' + (q.options || []).map(optionHtml).join('') + '</div>' +
+            '<div class="rv-note">' + NOTES[q.status] + '</div>' +
+            '</article>';
+    }
 
-                return `
-                    <div class="review-option ${css}">
-                        <span class="option-letter">${letters[optionIndex] || (optionIndex + 1)}</span>
-                        <div class="option-content">
-                            <div>${escapeHtml(option.option_text)}</div>
-                            ${image ? `<img class="option-image" src="${escapeHtml(image)}" alt="">` : ''}
-                        </div>
-                        ${status ? `<span class="option-status">${status}</span>` : ''}
-                    </div>
-                `;
-            }).join('');
+    function renderTabs() {
+        const count = function (key) { return key === 'all' ? questions.length : questions.filter(function (q) { return q.status === key; }).length; };
 
-            const questionImage = safeUrl(question.image_url);
-            const feedbackClass = isCorrect ? 'correct' : 'incorrect';
-            const feedbackText = isCorrect
-                ? 'You answered this question correctly.'
-                : 'Your answer was incorrect. The correct answer is highlighted in green.';
-
-            return `
-                <article class="review-question">
-                    <div class="question-heading">
-                        <h3>Question ${questionIndex + 1}</h3>
-                        <span class="question-marks">${escapeHtml(question.marks_per_question)} marks</span>
-                    </div>
-
-                    <div class="question-text">${escapeHtml(question.question_text)}</div>
-
-                    ${questionImage ? `<img class="question-image" src="${escapeHtml(questionImage)}" alt="Question image">` : ''}
-
-                    <div>${optionHtml}</div>
-
-                    <div class="question-feedback ${feedbackClass}">
-                        ${feedbackText}
-                    </div>
-                </article>
-            `;
+        $('rvTabs').innerHTML = TABS.filter(function (t) { return t[0] === 'all' || count(t[0]) > 0; }).map(function (t) {
+            return '<button type="button" class="rv-tab' + (tab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' +
+                t[1] + '<b>' + count(t[0]) + '</b></button>';
         }).join('');
-
-        byId('reviewQuestions').innerHTML = html;
-
-        return correctCount;
     }
 
-    async function loadReview() {
-        if (!token) {
-            showError('Your session has expired. Please log in again.');
-            return;
-        }
+    function renderList() {
+        // Numbers stay the same when filtering: Question 7 is always Question 7
+        $('rvList').innerHTML = questions.map(function (q, i) { return tab === 'all' || q.status === tab ? questionHtml(q, i + 1) : ''; }).join('');
+    }
+
+    async function load() {
+        $('rvAlert').hidden = true;
+        $('rvLoading').hidden = false;
 
         try {
-            const response = await fetch('/api/student/result-quiz/' + quizId, {
-                method: 'GET',
-                headers: headers,
-                credentials: 'same-origin'
+            const res = await S.api('GET', '/api/student/result-quiz/' + QUIZ_ID);
+            const data = res.data || {};
+
+            questions = (Array.isArray(data.questions) ? data.questions : []).map(function (q) {
+                return Object.assign({}, q, { status: statusOf(q) });
             });
 
-            const json = await response.json().catch(() => ({}));
+            if (!questions.length) throw new Error('No question review is available for this quiz.');
 
-            if (!response.ok || !json.status) {
-                throw new Error(json.message || 'Could not load your answer review.');
-            }
+            const count = function (key) { return questions.filter(function (q) { return q.status === key; }).length; };
 
-            const data = json.data || {};
-            const questions = data.questions || [];
+            $('rvQuiz').textContent = data.quiz_title || 'Quiz review';
+            $('sScore').textContent = (data.score ?? 0) + ' / ' + (data.total_marks ?? 0);
+            $('sPct').textContent = (data.percentage ?? 0) + '%';
+            $('sCorrect').textContent = count('correct');
+            $('sWrong').textContent = count('wrong');
+            $('sSkipped').textContent = count('skipped');
 
-            if (!questions.length) {
-                throw new Error('No question review is available for this quiz.');
-            }
+            tab = 'all';
+            renderTabs();
+            renderList();
 
-            const correctCount = renderQuestions(questions);
-            const incorrectCount = questions.length - correctCount;
-
-            byId('reviewQuizTitle').textContent = data.quiz_title || 'Quiz review';
-            byId('reviewScore').textContent = data.score + ' / ' + data.total_marks;
-            byId('reviewPercentage').textContent = data.percentage + '%';
-            byId('reviewCorrect').textContent = correctCount;
-            byId('reviewIncorrect').textContent = incorrectCount;
-
-            byId('reviewContent').hidden = false;
-            byId('reviewError').hidden = true;
+            $('rvLoading').hidden = true;
+            $('rvContent').hidden = false;
         } catch (error) {
             showError(error.message || 'Something went wrong while loading your review.');
         }
     }
 
-    Perm.gate('view_own_results', loadReview, function () {
+    $('rvTabs').addEventListener('click', function (event) {
+        const button = event.target.closest('[data-tab]');
+        if (!button) return;
+
+        tab = button.dataset.tab;
+        renderTabs();
+        renderList();
+    });
+
+    $('rvReload').addEventListener('click', load);
+
+    Perm.gate('view_own_results', load, function () {
         showError('You do not have permission to review your results.');
+        $('rvReload').hidden = true;
     });
 })();
 </script>

@@ -18,7 +18,7 @@
             <p>Here's what's happening with your quizzes today.</p>
 
             <div class="td-hero-actions">
-                <a href="/teacher/createQuiz"  data-permission="create_quizzes" class="td-btn solid"><i class="bi bi-plus-lg"></i> Create New Quiz</a>
+                <a href="/teacher/createQuiz" data-permission="create_quizzes" class="td-btn solid"><i class="bi bi-plus-lg"></i> Create New Quiz</a>
                 <a href="/teacher/quizzes" data-permission="view_quizzes" class="td-btn ghost"><i class="bi bi-collection"></i> Manage Quizzes</a>
             </div>
         </div>
@@ -40,7 +40,7 @@
     {{-- ================= Stats ================= --}}
     <div class="td-stats">
 
-        <article class="stat glass t1">
+        <article class="stat ui-glass-card t1">
             <div class="stat-top">
                 <span class="stat-label">Total Quizzes</span>
                 <span class="stat-ico"><i class="bi bi-file-earmark-text"></i></span>
@@ -49,7 +49,7 @@
             <div class="stat-foot">All quizzes you created</div>
         </article>
 
-        <article class="stat glass t2">
+        <article class="stat ui-glass-card t2">
             <div class="stat-top">
                 <span class="stat-label">Published</span>
                 <span class="stat-ico"><i class="bi bi-check2-circle"></i></span>
@@ -59,19 +59,17 @@
             <div class="stat-foot"><span id="publishedPct">0%</span> available to students</div>
         </article>
 
-        <article class="stat glass t3">
+        <article class="stat ui-glass-card t3">
             <div class="stat-top">
                 <span class="stat-label">Draft Quizzes</span>
                 <span class="stat-ico"><i class="bi bi-pencil-square"></i></span>
-                
-                
             </div>
             <div class="stat-value" id="draftQuizzes">0</div>
             <div class="stat-bar"><span id="draftBar"></span></div>
             <div class="stat-foot"><span id="draftPct">0%</span> not yet published</div>
         </article>
 
-        <article class="stat glass t4">
+        <article class="stat ui-glass-card t4">
             <div class="stat-top">
                 <span class="stat-label">My Classes</span>
                 <span class="stat-ico"><i class="bi bi-mortarboard"></i></span>
@@ -88,14 +86,14 @@
         {{-- ================= Quizzes ================= --}}
         <div class="col-xl-8">
 
-            <section class="panel glass">
+            <section class="panel ui-glass-card">
 
                 <header class="panel-head">
                     <div>
                         <h5>My Quizzes</h5>
                         <p>View and manage your assessments</p>
                     </div>
-                    <a href="/teacher/quizzes" data-permision="view_quizzes" class="panel-link">View all <i class="bi bi-arrow-right"></i></a>
+                    <a href="/teacher/quizzes" data-permission="view_quizzes" class="panel-link">View all <i class="bi bi-arrow-right"></i></a>
                 </header>
 
                 <div class="quiz-tools">
@@ -127,7 +125,7 @@
         {{-- ================= Side ================= --}}
         <div class="col-xl-4">
 
-            <section class="panel glass mb-4">
+            <section class="panel ui-glass-card mb-4">
                 <h5 class="side-title">Your Profile</h5>
 
                 <div class="profile">
@@ -144,7 +142,7 @@
                 </div>
             </section>
 
-            <section class="panel glass mb-4">
+            <section class="panel ui-glass-card mb-4">
                 <h5 class="side-title">What you teach</h5>
 
                 <div class="teach-block">
@@ -158,11 +156,11 @@
                 </div>
             </section>
 
-            <section class="panel glass">
+            <section class="panel ui-glass-card">
                 <h5 class="side-title">Quick Actions</h5>
 
                 <div class="quick">
-                    <a href="/teacher/createQuiz" class="quick-link">
+                    <a href="/teacher/createQuiz" data-permission="create_quizzes" class="quick-link">
                         <span class="quick-ico"><i class="bi bi-plus-circle"></i></span>
                         <span><strong>Create a Quiz</strong><small>Start a new assessment</small></span>
                         <i class="bi bi-chevron-right"></i>
@@ -173,7 +171,7 @@
                         <span><strong>Manage Quizzes</strong><small>View and update your quizzes</small></span>
                         <i class="bi bi-chevron-right"></i>
                     </a>
-                    
+
                     <a href="#" id="ProfileLink" class="quick-link">
                         <span class="quick-ico"><i class="bi bi-person-circle"></i></span>
                         <span><strong>My Profile</strong><small>View your account</small></span>
@@ -193,20 +191,6 @@
 
 @push('styles')
 <style>
-
-    /* ---------- Glass ---------- */
-    .glass {
-        background: rgba(255, 255, 255, 0.58);
-        -webkit-backdrop-filter: blur(16px) saturate(170%);
-        backdrop-filter: blur(16px) saturate(170%);
-        border: 1px solid rgba(255, 255, 255, 0.78);
-        border-radius: 20px;
-        box-shadow:
-            0 14px 34px -14px color-mix(in srgb, var(--secondary-color) 40%, transparent),
-            0 2px 6px rgba(15, 23, 42, 0.05),
-            inset 0 1px 0 rgba(255, 255, 255, 0.95);
-    }
-
     /* ---------- Welcome banner ---------- */
     .td-hero {
         position: relative;
@@ -381,7 +365,7 @@
         padding: 0 14px 0 38px;
         border: 1px solid rgba(255, 255, 255, 0.9);
         border-radius: 12px;
-        background: rgba(255, 255, 255, 0.7);
+        background: rgba(255, 255, 255, 0.72);
         font: inherit;
         font-size: 14px;
         color: var(--text-color);
@@ -389,7 +373,7 @@
     }
     .search input:focus { outline: 0; border-color: var(--primary-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary-color) 22%, transparent); }
 
-    .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 12px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.9); }
+    .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 12px; background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.9); }
     .seg button {
         display: inline-flex;
         align-items: center;
@@ -415,8 +399,8 @@
         padding: 14px 16px;
         margin-bottom: 10px;
         border-radius: 16px;
-        background: rgba(255, 255, 255, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.65);
+        border: 1px solid rgba(255, 255, 255, 0.88);
         color: inherit;
         transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
@@ -503,8 +487,8 @@
         gap: 13px;
         padding: 13px 14px;
         border-radius: 14px;
-        background: rgba(255, 255, 255, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.65);
+        border: 1px solid rgba(255, 255, 255, 0.88);
         color: inherit;
         transition: transform 0.2s ease, border-color 0.2s ease;
     }
@@ -540,10 +524,6 @@
         .seg button { flex: 1; justify-content: center; }
         .quiz-go { display: none; }
     }
-
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        .glass { background: rgba(255, 255, 255, 0.92); }
-    }
 </style>
 @endpush
 
@@ -554,10 +534,10 @@
         const ui = window.teacherUi;
         const PREVIEW_COUNT = 6;
 
-        let quizzes = [];          // the teacher's quizzes
-        let classes = [];          // classes assigned to the teacher
-        let subjects = [];         // subjects assigned to the teacher
-        let dash = {};             // the dashboard payload
+        let quizzes = [];
+        let classes = [];
+        let subjects = [];
+        let dash = {};
         let filter = 'all';
 
         // ---------- Header ----------
@@ -567,10 +547,6 @@
         $('#greeting').text(hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
 
         // ---------- Helpers ----------
-        function esc(value) {
-            return $('<div>').text(value ?? '').html();
-        }
-
         function countUp(selector, target) {
             const el = document.querySelector(selector);
             if (!el) return;
@@ -592,7 +568,6 @@
             })(start);
         }
 
-        // The API may send an array, { data: [...] }, a paginator, or an object of quizzes
         function toList(payload) {
             if (Array.isArray(payload)) return payload;
             if (Array.isArray(payload?.data)) return payload.data;
@@ -656,13 +631,13 @@
 
         // ---------- Quiz list ----------
         function emptyBox(icon, title, text, button) {
-            return `<div class="empty"><i class="bi ${icon}"></i><h6>${title}</h6><p class="mb-3">${text}</p>${button || ''}</div>`;
+            return `<div class="empty"><i class="bi ${icon}"></i><h6>${ui.escapeHtml(title)}</h6><p class="mb-3">${ui.escapeHtml(text)}</p>${button || ''}</div>`;
         }
 
         function renderQuizzes() {
             const query = ($('#quizSearch').val() || '').toLowerCase().trim();
 
-            let list = quizzes.filter(function (quiz) {
+            const list = quizzes.filter(function (quiz) {
                 const published = isPublished(quiz);
                 const matchesStatus = filter === 'all' || (filter === 'published' && published) || (filter === 'draft' && !published);
                 const matchesText = !query ||
@@ -673,13 +648,17 @@
                 return matchesStatus && matchesText;
             });
 
-            // Newest first when dates are available
             list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
             if (!quizzes.length) {
-                $('#quizList').html(emptyBox('bi-journal-plus', 'No quizzes yet', 'Create your first quiz to get started.',
-                    '<a href="/teacher/quizzes/create" class="btn btn-primary btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>Create Quiz</a>'));
+                $('#quizList').html(emptyBox(
+                    'bi-journal-plus',
+                    'No quizzes yet',
+                    'Create your first quiz to get started.',
+                    '<a href="/teacher/createQuiz" data-permission="create_quizzes" class="btn btn-primary btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>Create Quiz</a>'
+                ));
                 $('#quizFooter').addClass('d-none');
+                if (window.Perm) Perm.apply($('#quizList'));
                 return;
             }
 
@@ -692,53 +671,55 @@
             const shown = query ? list.slice(0, 30) : list.slice(0, PREVIEW_COUNT);
 
             $('#quizList').html(shown.map(function (quiz) {
-                Perm.ready.always(function(){
-                    Perm.apply($('#quizList'));
-                })
                 const published = isPublished(quiz);
                 const questions = quiz.questions_count ?? quiz.questions?.length ?? 0;
 
                 return `
-                    return 
-    <div class="quiz-row">
-        <span class="quiz-ico">
-            <i class="bi bi-file-earmark-text"></i>
-        </span>
+                    <div class="quiz-row">
+                        <span class="quiz-ico">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </span>
 
-        <div class="quiz-main">
-            <div class="quiz-title-row">
-                <strong>${esc(quiz.title || 'Untitled Quiz')}</strong>
-                <span class="pill ${published ? 'published' : 'draft'}">
-                    ${published ? 'Published' : 'Draft'}
-                </span>
-            </div>
+                        <div class="quiz-main">
+                            <div class="quiz-title-row">
+                                <strong>${ui.escapeHtml(quiz.title || 'Untitled Quiz')}</strong>
+                                <span class="pill ${published ? 'published' : 'draft'}">
+                                    ${published ? 'Published' : 'Draft'}
+                                </span>
+                            </div>
 
-            <div class="quiz-sub">
-                ${esc(className(quiz))} &middot; ${esc(subjectName(quiz))}
-            </div>
+                            <div class="quiz-sub">
+                                ${ui.escapeHtml(className(quiz))} &middot; ${ui.escapeHtml(subjectName(quiz))}
+                            </div>
 
-            <div class="quiz-meta">
-                <span><i class="bi bi-patch-check"></i>${esc(quiz.total_marks ?? '—')} marks</span>
-                <span><i class="bi bi-clock"></i>${esc(quiz.time_limit_minutes ?? '—')} min</span>
-                <span><i class="bi bi-list-check"></i>${esc(questions)} questions</span>
-            </div>
+                            <div class="quiz-meta">
+                                <span><i class="bi bi-patch-check"></i>${ui.escapeHtml(quiz.total_marks ?? '—')} marks</span>
+                                <span><i class="bi bi-clock"></i>${ui.escapeHtml(quiz.time_limit_minutes ?? '—')} min</span>
+                                <span><i class="bi bi-list-check"></i>${ui.escapeHtml(questions)} questions</span>
+                            </div>
 
-            <div class="mt-3">
-                <a href="/teacher/${quiz.id}/questions"
-                    class="btn btn-sm btn-primary">
-                    <i class="bi bi-list-check me-1"></i> Manage Questions
-                </a>
-            </div>
-        </div>
-    </div>`;
+                            <div class="mt-3">
+                                <a href="/teacher/${ui.escapeHtml(quiz.id)}/questions"
+                                   data-permission="view_questions"
+                                   class="btn btn-sm btn-primary">
+                                    <i class="bi bi-list-check me-1"></i> Manage Questions
+                                </a>
+                            </div>
+                        </div>
+                    </div>`;
             }).join(''));
 
             $('#quizFooter')
                 .removeClass('d-none')
                 .html(`<span>Showing ${shown.length} of ${list.length} quiz${list.length === 1 ? '' : 'zes'}</span>
                        <a href="/teacher/quizzes" data-permission="view_quizzes" class="panel-link">Manage all quizzes <i class="bi bi-arrow-right"></i></a>`);
-                       
-                       
+
+            if (window.Perm) {
+                Perm.ready.always(function () {
+                    Perm.apply($('#quizList'));
+                    Perm.apply($('#quizFooter'));
+                });
+            }
         }
 
         $('#quizSearch').on('input', renderQuizzes);
@@ -750,95 +731,82 @@
             renderQuizzes();
         });
 
-        // ---------- Side panels ----------
-        function renderTeaching() {
-            $('#teacherAssignedClasses').html(classes.length
-                ? classes.map(c => `<span class="chip">${esc(c.class_name || 'Unnamed class')}${c.group ? `<small>${esc(c.group)}</small>` : ''}</span>`).join('')
-                : '<span class="muted">No classes assigned yet. Ask your institute admin.</span>');
-
-            $('#teacherAssignedSubjects').html(subjects.length
-                ? subjects.map(s => `<span class="chip alt">${esc(s.subject_name || s.name || 'Unnamed subject')}</span>`).join('')
-                : '<span class="muted">No subjects assigned yet. Ask your institute admin.</span>');
-        }
-
+        // ---------- Profile & teaching ----------
         function renderProfile(data) {
             const teacher = data.teacher || data.user || data.profile || {};
             const institute = data.institute || {};
             const name = teacher.name || data.teacher_name || 'Teacher';
 
-            $('#heroName').text(name.split(' ')[0]);
-            $('#profileName').text(name);
-            $('#profileEmail').text(teacher.email || data.email || 'Email not available');
+            $('#heroName, #profileName').text(name);
+            $('#profileEmail').text(teacher.email || 'No email provided');
             $('#profileInitials').text(ui.initialsOf(name));
-            $('#heroInstName').text(institute.name || 'Your Institute');
-
             ui.setImage('#profileAvatar', teacher.profile_image, '#profileInitials');
+
+            const instName = institute.name || 'Your Institute';
+            $('#heroInstName').text(instName);
             ui.setImage('#heroInstLogo', institute.logo, '#heroInstIcon');
+
+            if (teacher.id) {
+                $('#ProfileLink').attr('href', '/teacher/profile/' + encodeURIComponent(teacher.id));
+            }
         }
 
-        // ---------- Load quizzes (own request, so the list never depends on the dashboard payload) ----------
-        function quizzesFromDashboard() {
-            return toList(dash.quizzes ?? dash.recent_quizzes);
+        function renderTeaching() {
+            const $classes = $('#teacherAssignedClasses');
+            const $subjects = $('#teacherAssignedSubjects');
+
+            if (!classes.length) {
+                $classes.html('<span class="muted">No classes assigned</span>');
+            } else {
+                $classes.html(classes.map(function (c) {
+                    const label = ui.escapeHtml(c.class_name || c.name || ('Class ' + c.id));
+                    const section = c.section ? `<small>${ui.escapeHtml(c.section)}</small>` : '';
+                    return `<span class="chip">${label}${section}</span>`;
+                }).join(''));
+            }
+
+            if (!subjects.length) {
+                $subjects.html('<span class="muted">No subjects assigned</span>');
+            } else {
+                $subjects.html(subjects.map(function (s) {
+                    const label = ui.escapeHtml(s.subject_name || s.name || ('Subject ' + s.id));
+                    return `<span class="chip alt">${label}</span>`;
+                }).join(''));
+            }
         }
 
-        function loadQuizzes() {
-            $('#quizList').html('<div class="skeleton" style="height:82px"></div><div class="skeleton" style="height:82px"></div><div class="skeleton" style="height:82px"></div>');
-
-            $.ajax({
-                url: '/api/teacher/quizzes',
-                type: 'GET',
-                headers: { Authorization: 'Bearer ' + window.token, Accept: 'application/json' }
-            })
-            .done(function (response) {
-                const list = toList(response);
-                quizzes = list.length ? list : quizzesFromDashboard();
-                renderStats();
-                renderQuizzes();
-            })
-            .fail(function (xhr) {
-                console.error('Quizzes request failed:', xhr.status, xhr.responseText);
-
-                const fallback = quizzesFromDashboard();
-
-                if (fallback.length) {
-                    quizzes = fallback;
-                    renderStats();
-                    renderQuizzes();
-                    return;
-                }
-
-                $('#quizList').html(emptyBox('bi-exclamation-circle', "Couldn't load your quizzes", 'Check your connection and try again.',
-                    '<button type="button" class="btn btn-primary btn-sm px-3" id="retryQuizzes"><i class="bi bi-arrow-clockwise me-1"></i>Try again</button>')
-                    .replace('class="empty"', 'class="empty error"'));
-            });
-        }
-
-        $(document).on('click', '#retryQuizzes', loadQuizzes);
-
-
+        // ---------- Data loading ----------
         window.teacherDashboard
             .done(function (response) {
-                console.log(response);
-                dash = (response && response.data) || {};
-                classes = dash.classes || [];
-                subjects = dash.subjects || dash.teaching_subjects || [];
+                const data = (response && response.data) || {};
+                dash = data.stats || data;
+                classes = Array.isArray(data.classes) ? data.classes : [];
+                subjects = Array.isArray(data.subjects) ? data.subjects : [];
 
-                renderProfile(dash);
+                renderProfile(data);
                 renderTeaching();
                 renderStats();
                 renderQuizzes();
-                if (response.data.teacher.id) {
-    const profileUrl = '/teacher/profile/' + encodeURIComponent(response.data.teacher.id);
-    $('#ProfileLink').attr('href', profileUrl);
-}
             })
-            .fail(function (xhr) {
-                console.error('Teacher dashboard request failed:', xhr.status, xhr.responseText);
-                $('#teacherAssignedClasses, #teacherAssignedSubjects').html('<span class="muted">Could not load this.</span>');
-                $('#heroInstName').text('Unavailable');
+            .fail(function () {
+                $('#profileName').text('Unable to load profile');
+                $('#profileEmail').text('Please refresh to retry');
+                $('#teacherAssignedClasses, #teacherAssignedSubjects').html('<span class="muted">Unavailable</span>');
+                renderStats();
             });
 
-        loadQuizzes();
+        ui.apiRequest({ url: '/api/teacher/quizzes', type: 'GET' })
+            .done(function (response) {
+                quizzes = toList(response);
+                renderStats();
+                renderQuizzes();
+            })
+            .fail(function (xhr) {
+                $('#quizList').html(
+                    `<div class="empty error"><i class="bi bi-exclamation-triangle"></i><h6>Could not load quizzes</h6><p class="mb-0">${ui.escapeHtml(ui.getErrorMessage(xhr, 'Please try again later.'))}</p></div>`
+                );
+                $('#quizFooter').addClass('d-none');
+            });
     })();
 </script>
 @endpush

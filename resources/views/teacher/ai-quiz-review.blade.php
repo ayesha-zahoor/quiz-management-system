@@ -357,6 +357,8 @@ function showAlert(message, type = 'danger') {
         $('#questionCount').text(questions.length);
         $('#totalMarks').text(generation.total_marks ?? 0);
         $('#passMarks').text(generation.pass_marks ?? 0);
+        const isUrdu = String(generation.language || '').toLowerCase() === 'urdu';
+        const textDir = isUrdu ? 'rtl' : 'auto';
 
         $('#timeLimit').text(
             generation.time_limit_minutes
@@ -458,6 +460,7 @@ function showAlert(message, type = 'danger') {
 
                         <textarea
                             class="form-control question-explanation"
+                            dir="${textDir}"
                             rows="2"
                             placeholder="Explain why this answer is correct"
                         >${escapeHtml(question.explanation || '')}</textarea>

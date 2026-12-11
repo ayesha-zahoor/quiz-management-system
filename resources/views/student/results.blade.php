@@ -5,63 +5,72 @@
 
 @section('content')
 <style>
-    .rs { max-width: 1100px; margin: auto; }
-    .rs-head { margin-bottom: 24px; }
-    .rs-title { margin: 0 0 6px; font-size: clamp(26px, 3vw, 34px); font-weight: 800; }
-    .rs-copy { margin: 0; color: var(--muted-color); line-height: 1.7; }
-
-    .rs-list { display: grid; gap: 12px; }
-    .rs-row {
-        display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto auto; align-items: center; gap: 18px;
-        padding: 16px 18px 16px 20px; border: 1px solid var(--border-color); border-left: 4px solid var(--primary-color);
-        border-radius: 16px; background: var(--surface-color); transition: transform .2s ease, box-shadow .2s ease;
-    }
-    .rs-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
-    .rs-row.failed { border-left-color: #e5484d; }
-
-    .rs-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--primary-soft); color: var(--secondary-color); font-size: 21px; }
-    .rs-name { margin: 0 0 4px; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
-    .rs-sub { color: var(--muted-color); font-size: 12px; }
-
-    .rs-score { text-align: right; min-width: 72px; }
-    .rs-score b { display: block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-    .rs-score span { color: var(--muted-color); font-size: 11px; }
-
-    .rs-pill { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .rs-pill.passed  { background: #dcfce7; color: #166534; }
-    .rs-pill.failed  { background: #fee2e2; color: #b91c1c; }
-    .rs-pill.unknown { background: var(--background-color); color: var(--muted-color); }
-
-    .rs-btn {
-        display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 11px; white-space: nowrap;
-        background: var(--primary-soft); color: var(--secondary-color); font-size: 12px; font-weight: 800; text-decoration: none;
-    }
-    .rs-btn:hover { background: var(--primary-color); color: var(--on-primary, #fff); }
-    .rs-btn:focus-visible { outline: 2px solid var(--secondary-color); outline-offset: 2px; }
-
-    .rs-empty { padding: 46px 20px; border: 1px dashed var(--border-color); border-radius: 18px; background: var(--surface-color); text-align: center; }
-    .rs-empty i { font-size: 34px; color: var(--muted-color); }
-    .rs-empty h3 { margin: 12px 0 6px; font-size: 17px; font-weight: 800; }
-    .rs-empty p { margin: 0 0 16px; color: var(--muted-color); }
-    .rs-msg { margin-bottom: 18px; padding: 14px 17px; border: 1px solid #fecaca; border-radius: 13px; background: #fef2f2; color: #b91c1c; }
-
+    .rs-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+    .rs-kpi { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+    .rs-kpi b { display: block; font: 800 26px/1 'Plus Jakarta Sans', sans-serif; letter-spacing: -.03em; }
+    .rs-kpi span { font-size: 12px; color: var(--muted-color); }
+    .rs-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .rs-bar > div { flex: 1 1 180px; max-width: 260px; }
+    .rs-bar label { margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--muted-color); }
+    .rs-score { min-width: 72px; text-align: right; }
+    .rs-score b { display: block; font: 800 24px/1 'Plus Jakarta Sans', sans-serif; letter-spacing: -.03em; }
+    .rs-score span { font-size: 11px; color: var(--muted-color); }
     @media (max-width: 760px) {
-        .rs-row { grid-template-columns: 48px minmax(0, 1fr); gap: 12px 14px; }
-        .rs-score, .rs-pill { grid-column: 2; justify-self: start; text-align: left; }
-        .rs-btn { grid-column: 1 / -1; justify-content: center; }
+        .rs-kpis { gap: 8px; }
+        .rs-kpi { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; }
+        .rs-kpi b { font-size: 22px; }
+        .rs-bar > div { max-width: none; }
+        .st-row > .rs-score { grid-column: 2; text-align: left; }
     }
 </style>
 
 <div class="student-content">
-    <div class="rs">
-        <header class="rs-head">
-            <h1 class="rs-title">My results</h1>
-            <p class="rs-copy">Every quiz you have finished, with your score.</p>
+    <div class="st-page">
+
+        <header class="st-head">
+            <div>
+                <h1 class="st-title">My results</h1>
+                <p class="st-sub">Every quiz you have finished, with your score.</p>
+            </div>
         </header>
 
-        <div id="rsMsg" class="rs-msg" hidden></div>
-        <div class="rs-list" id="rsList">
-            <div class="rs-empty"><i class="bi bi-hourglass-split"></i><h3>Loading your results</h3></div>
+        <div class="st-alert" id="rsAlert" hidden>
+            <i class="bi bi-exclamation-circle fs-5"></i>
+            <span id="rsAlertText"></span>
+            <button type="button" id="rsReload">Reload</button>
+        </div>
+
+        <section class="rs-kpis" id="rsKpis" hidden aria-label="Results summary">
+            <div class="st-card rs-kpi"><span class="st-icon"><i class="bi bi-check2-circle"></i></span><div><b id="kDone">0</b><span>Quizzes finished</span></div></div>
+            <div class="st-card rs-kpi"><span class="st-icon"><i class="bi bi-trophy"></i></span><div><b id="kPassed">-</b><span>Passed</span></div></div>
+            <div class="st-card rs-kpi"><span class="st-icon"><i class="bi bi-graph-up-arrow"></i></span><div><b id="kAvg">-</b><span>Average score</span></div></div>
+        </section>
+
+        <section class="rs-bar" id="rsBar" hidden aria-label="Filter results">
+            <div id="rsSubjectWrap" hidden>
+                <label for="rsSubject">Subject</label>
+                <select id="rsSubject" class="form-select"></select>
+            </div>
+            <div>
+                <label for="rsResult">Result</label>
+                <select id="rsResult" class="form-select js-select">
+                    <option value="all">All results</option>
+                    <option value="passed">Passed</option>
+                    <option value="failed">Not passed</option>
+                </select>
+            </div>
+            <div>
+                <label for="rsSort">Sort by</label>
+                <select id="rsSort" class="form-select js-select">
+                    <option value="default">Default order</option>
+                    <option value="high">Highest score</option>
+                    <option value="low">Lowest score</option>
+                </select>
+            </div>
+        </section>
+
+        <div class="st-list" id="rsList">
+            <div class="st-empty"><i class="bi bi-hourglass-split"></i><h3>Loading your results</h3></div>
         </div>
     </div>
 </div>
@@ -69,95 +78,182 @@
 
 @push('scripts')
 <script>
-$(function () {
-    const token = window.token || localStorage.getItem('api_token');
-    const headers = { Authorization: 'Bearer ' + token, Accept: 'application/json' };
+(function () {
+    const S = window.Student;
+    const $ = (id) => document.getElementById(id);
 
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
+    let items = [];                                    // { quiz, res: {pct, score, total, passed} | null, state }
+    const filter = { subject: 'all', result: 'all', sort: 'default' };
+    let queued = false;
 
-    function icon(subject) {
-        const s = String(subject || '').toLowerCase();
-        if (s.includes('math')) return 'bi-calculator';
-        if (s.includes('science') || s.includes('biology')) return 'bi-activity';
-        if (s.includes('computer')) return 'bi-pc-display';
-        if (s.includes('english') || s.includes('urdu')) return 'bi-book';
-        if (s.includes('physics')) return 'bi-lightning-charge';
-        if (s.includes('chemistry')) return 'bi-droplet-half';
-        return 'bi-journal-text';
+    function empty(icon, title, text, withButton) {
+        $('rsList').innerHTML =
+            '<div class="st-empty"><i class="bi ' + icon + '"></i><h3>' + S.esc(title) + '</h3><p>' + S.esc(text) + '</p>' +
+            (withButton ? '<a class="btn btn-institute px-4 py-2" href="/student/quizzes">Go to my quizzes</a>' : '') + '</div>';
     }
 
-    function showError(text) { $('#rsMsg').text(text).prop('hidden', false); }
-
-    function empty(title, text, withButton) {
-        $('#rsList').html(`
-            <div class="rs-empty">
-                <i class="bi bi-graph-up-arrow"></i>
-                <h3>${title}</h3>
-                <p>${text}</p>
-                ${withButton ? '<a class="rs-btn" href="/student/quizzes">Go to my quizzes</a>' : ''}
-            </div>`);
+    function showError(message) {
+        $('rsAlertText').textContent = message;
+        $('rsAlert').hidden = false;
     }
 
-    // Score for one quiz from your existing result API. Returns null if it fails.
-    function fetchResult(id) {
-        return $.ajax({ url: '/api/student/result-quiz/' + id, headers: headers })
-            .then(r => (r && r.status ? r.data : null), () => null);
+    // Score taken straight from the quiz list when the API sends it (no extra requests)
+    function fromList(q) {
+        if (q.last_percentage == null || !q.last_result) return null;
+        return {
+            pct: Number(q.last_percentage) || 0, score: Number(q.last_score) || 0,
+            total: Number(q.total_marks) || 0, passed: String(q.last_result).toLowerCase() === 'passed'
+        };
     }
 
-    function row(quiz, result) {
-        const passed = result ? result.result === 'Passed' : null;
-        const pillClass = passed === null ? 'unknown' : passed ? 'passed' : 'failed';
-        const pillText = passed === null ? 'Result ready' : result.result;
-        const where = [quiz.subject_name, quiz.class_name].filter(Boolean).join(', ');
-
-        const score = result
-            ? `<div class="rs-score"><b>${esc(result.percentage)}%</b><span>${esc(result.score)} of ${esc(result.total_marks)}</span></div>`
-            : `<div class="rs-score"><b>-</b><span>Score</span></div>`;
-
-        return `
-            <article class="rs-row ${passed === false ? 'failed' : ''}">
-                <div class="rs-icon"><i class="bi ${icon(quiz.subject_name)}"></i></div>
-                <div>
-                    <h3 class="rs-name">${esc(quiz.title)}</h3>
-                    <div class="rs-sub">${esc(where || 'Quiz')}</div>
-                </div>
-                ${score}
-                <span class="rs-pill ${pillClass}">${esc(pillText)}</span>
-                <a class="rs-btn" href="/student/result-quiz/${Number(quiz.id)}"><i class="bi bi-bar-chart-line"></i> View result</a>
-            </article>`;
+    function fromApi(d) {
+        return {
+            pct: Number(d.percentage) || 0, score: Number(d.score) || 0,
+            total: Number(d.total_marks) || 0, passed: String(d.result || '').toLowerCase() === 'passed'
+        };
     }
 
-    if (!token) {
-        showError('Your session has expired. Please log in again.');
-        empty('Not logged in', 'Log in to see your results.', false);
-        return;
+    // Runs `worker` over the list, a few at a time, so 30 results never means 30 requests at once
+    async function pool(list, limit, worker) {
+        let next = 0;
+        await Promise.all(Array.from({ length: Math.min(limit, list.length) }, async function () {
+            while (next < list.length) await worker(list[next++]);
+        }));
     }
 
-      function loadResults() {
-    $.ajax({ url: '/api/student/quizzes', headers: headers }).done(function (response) {
-        const all = (response && response.data && Array.isArray(response.data.quizzes)) ? response.data.quizzes : [];
-        const done = all.filter(q => q.attempt_status === 'completed');
+    async function loadScore(item) {
+        try {
+            const res = await S.api('GET', '/api/student/result-quiz/' + Number(item.quiz.id));
+            item.res = fromApi(res.data || {});
+            item.state = 'ready';
+        } catch (e) {
+            item.state = 'none';
+        }
+        schedule();
+    }
 
-        if (!done.length) {
-            empty('No results yet', 'Finish a quiz and your score will show up here.', true);
+    function visible() {
+        const missing = filter.sort === 'high' ? -1 : 101;     // unknown scores go last
+
+        return items.filter(function (it) {
+            if (filter.subject !== 'all' && it.quiz.subject_name !== filter.subject) return false;
+            if (filter.result === 'passed') return !!(it.res && it.res.passed);
+            if (filter.result === 'failed') return !!(it.res && !it.res.passed);
+            return true;
+        }).sort(function (a, b) {
+            if (filter.sort === 'default') return 0;
+            const x = a.res ? a.res.pct : missing, y = b.res ? b.res.pct : missing;
+            return filter.sort === 'high' ? y - x : x - y;
+        });
+    }
+
+    function row(it) {
+        const q = it.quiz, r = it.res;
+        const where = [q.subject_name, q.class_name].filter(Boolean).join(', ') || 'Quiz';
+
+        const score = r
+            ? '<div class="rs-score"><b>' + S.esc(r.pct) + '%</b><span>' + S.esc(r.score) + ' of ' + S.esc(r.total) + '</span></div>'
+            : '<div class="rs-score"><b>' + (it.state === 'loading' ? '...' : '-') + '</b><span>Score</span></div>';
+
+        const pill = r
+            ? '<span class="st-pill ' + (r.passed ? 'passed' : 'failed') + '">' + (r.passed ? 'Passed' : 'Not passed') + '</span>'
+            : '<span class="st-pill">' + (it.state === 'loading' ? 'Checking' : 'Result ready') + '</span>';
+
+        return '<article class="st-row' + (r && !r.passed ? ' failed' : '') + '">' +
+            '<div class="st-icon"><i class="bi ' + S.subjectIcon(q.subject_name) + '"></i></div>' +
+            '<div><h3 class="st-row-title">' + S.esc(q.title) + '</h3><div class="st-row-sub">' + S.esc(where) + '</div></div>' +
+            score + pill +
+            '<a class="st-btn soft sm" href="/student/result-quiz/' + Number(q.id) + '"><i class="bi bi-trophy"></i> View result</a>' +
+            '</article>';
+    }
+
+    function renderKpis() {
+        const ready = items.filter(function (it) { return it.res; });
+        const pending = ready.length < items.length;
+
+        $('kDone').textContent = items.length;
+        $('kPassed').textContent = pending && !ready.length ? '-' : ready.filter(function (it) { return it.res.passed; }).length;
+        $('kAvg').textContent = ready.length
+            ? Math.round(ready.reduce(function (sum, it) { return sum + it.res.pct; }, 0) / ready.length) + '%'
+            : '-';
+    }
+
+    function render() {
+        queued = false;
+        renderKpis();
+
+        const shown = visible();
+
+        if (!shown.length) {
+            empty('bi-search', 'No results found', 'Try a different filter.', false);
             return;
         }
 
-        // Load every score at the same time
-        $.when.apply($, done.map(q => fetchResult(q.id))).then(function () {
-            const results = done.length === 1 ? [arguments[0]] : Array.from(arguments);
-            $('#rsList').html(done.map((q, i) => row(q, results[i])).join(''));
-        });
-    }).fail(function () {
-        showError('Could not load your results. Please refresh the page.');
-        empty('Something went wrong', 'We could not load your quizzes.', false);
-    });
-    
-}
-Perm.gate('view_own_results', loadResults, function () {
-        empty('No access', 'You do not have permission to view results.', false);
-    });
+        $('rsList').innerHTML = shown.map(row).join('');
+    }
 
-});
+    function schedule() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(render);
+    }
+
+    function setupFilters() {
+        const subjects = Array.from(new Set(items.map(function (it) { return it.quiz.subject_name; }).filter(Boolean)));
+
+        if (subjects.length > 1) {
+            $('rsSubject').innerHTML = '<option value="all">All subjects</option>' +
+                subjects.map(function (s) { return '<option value="' + S.esc(s) + '">' + S.esc(s) + '</option>'; }).join('');
+            $('rsSubjectWrap').hidden = false;
+            S.select('#rsSubject');
+        }
+
+        const bind = { rsSubject: 'subject', rsResult: 'result', rsSort: 'sort' };
+
+        Object.keys(bind).forEach(function (id) {
+            jQuery('#' + id).off('change.rs').on('change.rs', function () { filter[bind[id]] = this.value; schedule(); });
+        });
+
+        $('rsBar').hidden = items.length < 2;
+    }
+
+    async function load() {
+        $('rsAlert').hidden = true;
+
+        let data;
+
+        try {
+            data = await S.boot();
+        } catch (error) {
+            showError(error.message);
+            empty('bi-exclamation-circle', 'Something went wrong', 'We could not load your quizzes.', false);
+            return;
+        }
+
+        items = data.quizzes
+            .filter(function (q) { return q.attempt_status === 'completed'; })
+            .map(function (q) {
+                const res = fromList(q);
+                return { quiz: q, res: res, state: res ? 'ready' : 'loading' };
+            });
+
+        if (!items.length) {
+            empty('bi-graph-up-arrow', 'No results yet', 'Finish a quiz and your score will show up here.', true);
+            return;
+        }
+
+        $('rsKpis').hidden = false;
+        setupFilters();
+        render();
+
+        pool(items.filter(function (it) { return it.state === 'loading'; }), 4, loadScore);
+    }
+
+    $('rsReload').addEventListener('click', load);
+
+    Perm.gate('view_own_results', load, function () {
+        empty('bi-lock', 'No access', 'You do not have permission to view results.', false);
+    });
+})();
 </script>
 @endpush

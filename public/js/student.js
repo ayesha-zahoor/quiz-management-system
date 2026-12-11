@@ -141,6 +141,31 @@
     }
 
 
+    // Select2 with the portal look. Usage: add class "js-select" to a <select> (auto),
+    // or call Student.select('#myId', { placeholder: 'Choose...' }).
+    // Works inside Bootstrap modals too. Needs jQuery + Select2 (loaded by the layout).
+    function select(target, options) {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || !$.fn.select2) return;
+
+        $(target).each(function () {
+            const $el = $(this);
+            if ($el.hasClass('select2-hidden-accessible')) return;
+
+            const modal = $el.closest('.modal');
+
+            $el.select2(Object.assign({
+                theme: 'bootstrap-5',
+                width: '100%',
+                placeholder: $el.data('placeholder') || undefined,
+                allowClear: !!$el.data('allow-clear'),
+                minimumResultsForSearch: $el.find('option').length > 7 ? 0 : Infinity,   // search box only for long lists
+                dropdownParent: modal.length ? modal : $(document.body)
+            }, options || {}));
+        });
+    }
+
+
     /* ---------------------------------------------------------------
        Session and API
     --------------------------------------------------------------- */
@@ -226,6 +251,18 @@
         }
 
         return data;
+    }
+
+
+    // Starts (or resumes) an attempt for a quiz and opens it. Throws when it fails.
+    async function startQuiz(quizId) {
+        const res = await api('POST', '/api/student/quizzes/' + Number(quizId) + '/start');
+        const data = res.data || {};
+        const attemptId = (data.attempt && data.attempt.id) || data.attempt_id || (res.attempt && res.attempt.id) || res.attempt_id;
+
+        if (!attemptId) throw new Error('The quiz was opened, but no attempt was returned. Please try again.');
+
+        window.location.href = '/student/takeQuiz/' + attemptId;
     }
 
 
@@ -437,6 +474,8 @@
         const cached = readJSON('student_institute');
         if (cached) applyBranding(cached);
 
+        select('select.js-select');
+
         const sidebar = byId('studentSidebar');
         const toggle = byId('studentMenuToggle');
 
@@ -478,9 +517,9 @@
 
 
     window.Student = {
-        token: token, api: api, ApiError: ApiError, boot: boot, endSession: endSession,
+        token: token, api: api, startQuiz: startQuiz, ApiError: ApiError, boot: boot, endSession: endSession,
         esc: esc, safeUrl: safeUrl, mediaUrl: mediaUrl, initials: initials, plural: plural,
-        countUp: countUp, toast: toast, subjectIcon: subjectIcon,
+        countUp: countUp, toast: toast, subjectIcon: subjectIcon, select: select,
         normalizeLevel: normalizeLevel, levelOfQuiz: levelOfQuiz, decideLevel: decideLevel,
         styleOf: styleOf, applyStyle: applyStyle, applyTheme: applyTheme
     };

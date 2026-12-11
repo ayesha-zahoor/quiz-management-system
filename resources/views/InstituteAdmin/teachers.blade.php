@@ -43,10 +43,9 @@
             <p class="text-muted mb-0">Manage teachers associated with your institute</p>
         </div>
 
-        <button class="btn btn-primary" data-permission="create_teachers" data-bs-toggle="modal"  data-bs-target="#teacherModal">
-            <i class="bi bi-plus-lg me-1"></i>
-            Add Teacher
-        </button>
+       <button type="button" class="btn btn-primary" data-permission="create_teachers" data-bs-toggle="modal" data-bs-target="#teacherModal">
+    <i class="bi bi-plus-lg me-1"></i> Add Teacher
+</button>
     </div>
 
     {{-- Stat cards --}}
@@ -81,6 +80,77 @@
         </div>
 
     </div>
+    {{-- Bulk Teacher Import --}}
+<div class="card border-0 shadow-sm mb-4 bulk-import-card" data-permission="create_teachers">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start align-items-sm-center flex-wrap gap-3 pb-3 mb-3 border-bottom">
+            <div>
+                <h5 class="mb-1">Bulk Import Teachers</h5>
+                <small class="text-muted">Upload a spreadsheet to create multiple teacher accounts at once.</small>
+            </div>
+
+            <a href="/api/bulk-import/teachers/template"
+               class="btn btn-theme-outline btn-sm px-3 py-2"
+               id="downloadTeacherTemplate">
+                <i class="bi bi-download me-1"></i> Download Template
+            </a>
+        </div>
+
+        <form id="teacherBulkImportForm">
+            <label for="teacherImportFile" class="form-label fw-semibold small mb-2">
+                Select Spreadsheet File
+            </label>
+            <div class="row g-2 align-items-center">
+                <div class="col-md-8 col-lg-9">
+                    <input type="file" class="form-control" id="teacherImportFile"
+                           accept=".xlsx,.xls,.csv" required>
+                </div>
+                <div class="col-md-4 col-lg-3">
+                    <button type="submit" class="btn btn-primary w-100" id="teacherImportBtn">
+                        <i class="bi bi-upload me-1"></i> Import Teachers
+                    </button>
+                </div>
+            </div>
+            <small class="text-muted d-block mt-2">
+                Supported formats: <strong>.xlsx</strong>, <strong>.xls</strong>, and <strong>.csv</strong> (Max size: 10 MB).
+                Each row is one class and subject assignment. For a teacher with several assignments, repeat the same name and email on each row.
+                Use the IDs listed in the <strong>Valid Classes</strong> and <strong>Valid Subjects</strong> sheets of the template.
+            </small>
+        </form>
+
+        <div id="teacherImportResult" class="mt-3" style="display:none;"></div>
+
+        <div class="credentials-box mt-4 pt-3 border-top">
+            <div class="mb-2">
+                <label for="teacherCredentialsBatch" class="form-label fw-semibold mb-1">Teacher Credentials</label>
+                <small class="text-muted d-block">Select an import batch to download or delete its credentials.</small>
+            </div>
+
+            <div class="row g-2 align-items-center">
+                <div class="col-md-8 col-lg-9">
+                    <div class="credentials-select-wrap">
+                        <i class="bi bi-folder2-open"></i>
+                        <select id="teacherCredentialsBatch" class="form-select credentials-select">
+                            <option value="">Choose an import batch...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-4 col-lg-3">
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-success flex-grow-1" id="downloadTeacherCredentials">
+                            <i class="bi bi-download me-1"></i> Download
+                        </button>
+                        <button type="button" class="btn btn-outline-danger px-3" id="deleteTeacherCredentials"
+                                title="Delete selected credentials">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
     {{-- Teacher list --}}
     <div class="card border-0 shadow-sm">
@@ -382,6 +452,64 @@
 
             </div>
 
+        </div>
+    </div>
+</div>
+
+{{-- ================= Import teachers modal ================= --}}
+<div class="modal fade" id="teacherImportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title">Import Teachers from Excel</h5>
+                    <small class="text-muted">Upload a completed teacher import workbook.</small>
+                </div>
+                  <div id="teacherImportResult" class="mt-3" style="display:none;">
+    <div id="teacherImportMessage" class="alert alert-info"></div>
+
+    <button type="button"
+            id="downloadTeacherCredentials"
+            class="btn btn-success"
+            style="display:none;">
+        <i class="fas fa-download me-1"></i>
+        Download Teacher Credentials
+    </button>
+</div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+          
+
+            <form id="teacherImportForm">
+                <div class="modal-body">
+                    <div class="alert alert-info d-flex gap-2 align-items-start">
+                        <i class="bi bi-info-circle-fill mt-1"></i>
+                        <div>
+                            <strong>Before uploading</strong>
+                            <div class="small">Use the downloaded template. Required columns: <code>name</code>, <code>email</code>, <code>class_id</code>, and <code>subject_id</code>. Use class and subject IDs that already exist in your institute.</div>
+                        </div>
+                    </div>
+
+                    <label for="teacherImportFile" class="form-label fw-semibold">Excel file</label>
+                    <input type="file" class="form-control" id="teacherImportFile" name="file" accept=".xlsx,.xls,.csv" required>
+                    <div class="form-text">Supported formats: XLSX, XLS or CSV. Maximum size: 10 MB.</div>
+                    <div class="field-error" data-error="file"></div>
+
+                    <div class="small text-muted mt-3">
+                        Each row represents one class and subject assignment. If a teacher has multiple assignments, repeat the same name and email on each row. The system should create the account once per unique email.
+                    </div>
+
+                    <div id="teacherImportResult" class="mt-3" hidden></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success" id="importTeachersBtn">
+                        <i class="bi bi-upload me-1"></i> Import Teachers
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -690,7 +818,53 @@
         .list-head { flex-direction: column; align-items: stretch; }
         .page-head .btn { width: 100%; }
     }
+   /* Bulk import */
+.bulk-import-card .form-control,
+.bulk-import-card .form-select,
+.bulk-import-card .btn {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.bulk-import-card .form-control[type="file"] { padding-top: 0.45rem; }
 
+.btn-theme-outline {
+    border: 1px solid var(--primary-color);
+    color: var(--primary-color);
+    background-color: transparent;
+    font-weight: 500;
+    transition: all 0.15s ease;
+}
+.btn-theme-outline:hover {
+    background-color: var(--primary-color);
+    color: var(--background-color);
+}
+
+.credentials-select-wrap { position: relative; }
+.credentials-select-wrap > i {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary-color);
+    z-index: 2;
+    pointer-events: none;
+}
+.credentials-select {
+    height: 44px !important;
+    padding-left: 38px !important;
+    border: 1px solid var(--secondary-color);
+    border-radius: 8px;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    font-size: 14px;
+    cursor: pointer;
+}
+.credentials-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 15%, transparent);
+}
 </style>
 @endpush
 
@@ -1031,6 +1205,258 @@ ${showActions ? `
             }
         });
     }
+
+    // ---------- Bulk import ----------
+const TEACHER_IMPORT_URL = '/api/bulk-import/teachers';
+const IMPORT_BTN_HTML = '<i class="bi bi-upload me-1"></i> Import Teachers';
+let importResultTimer = null;
+
+function readBlobMessage(blob, fallback) {
+    return blob.text().then(function (text) {
+        try { return JSON.parse(text).message || fallback; } catch (e) { return fallback; }
+    });
+}
+
+function downloadAuthenticatedFile(url, fallbackFileName) {
+    $.ajax({
+        url: url,
+        type: 'GET',
+        headers: authHeaders(),
+        xhrFields: { responseType: 'blob' },
+        success: function (file, status, xhr) {
+            const type = (xhr.getResponseHeader('Content-Type') || file.type || '').toLowerCase();
+
+            if (!(file instanceof Blob) || file.size === 0) {
+                showNotice('error', 'The downloaded file is empty. Please try again.');
+                return;
+            }
+
+            if (type.includes('application/json') || type.includes('text/html')) {
+                readBlobMessage(file, 'Unable to download the file.').then(m => showNotice('error', m));
+                return;
+            }
+
+            file.slice(0, 4).arrayBuffer().then(function (buffer) {
+                const b = new Uint8Array(buffer);
+
+                if (b[0] !== 80 || b[1] !== 75) {
+                    showNotice('error', 'The file could not be downloaded. Please try again.');
+                    return;
+                }
+
+                let fileName = fallbackFileName;
+                const match = (xhr.getResponseHeader('Content-Disposition') || '').match(/filename="?([^";]+)"?/i);
+                if (match) fileName = match[1].trim();
+
+                const objectUrl = URL.createObjectURL(file);
+                const link = document.createElement('a');
+                link.href = objectUrl;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+            });
+        },
+        error: function (xhr) {
+            if (xhr.response instanceof Blob) {
+                readBlobMessage(xhr.response, 'Unable to download the file.').then(m => showNotice('error', m));
+            } else {
+                showNotice('error', getErrorMessage(xhr, 'Unable to download the file.'));
+            }
+        }
+    });
+}
+
+function showTeacherImportAlert(type, title, bodyHtml, autoHideMs) {
+    clearTimeout(importResultTimer);
+    const box = $('#teacherImportResult');
+
+    box.stop(true, true).html(`
+        <div class="alert alert-${type} alert-dismissible mb-0" role="alert">
+            <h6 class="mb-2">${title}</h6>
+            ${bodyHtml}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `).show();
+
+    box[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    if (autoHideMs) {
+        importResultTimer = setTimeout(function () {
+            box.fadeOut(300, function () { box.empty(); });
+        }, autoHideMs);
+    }
+}
+
+function renderTeacherImportResult(response) {
+    const total = response.total_records ?? 0;
+    const successful = response.successful_records ?? 0;
+    const failed = response.failed_records ?? 0;
+    const errors = response.errors || [];
+
+    const type = successful === 0 ? 'danger' : (failed > 0 ? 'warning' : 'success');
+    const title = successful === 0
+        ? 'Import Failed'
+        : (failed > 0 ? 'Import Completed With Errors' : 'Import Successful');
+
+    let body = `
+        <p class="mb-1">Total Records: ${total}</p>
+        <p class="mb-1">Successfully Imported: ${successful}</p>
+        <p class="mb-0">Failed Records: ${failed}</p>
+    `;
+
+    if (errors.length) {
+        body += `<hr class="my-2"><strong class="small">Why rows failed:</strong>
+            <ul class="mb-0 mt-1 ps-3 small">
+                ${errors.map(e => `<li>Row ${e.row_number}${e.email ? ' (' + esc(e.email) + ')' : ''}: ${esc(e.error_message)}</li>`).join('')}
+            </ul>`;
+        if (failed > errors.length) {
+            body += `<small class="d-block mt-2">Showing the first ${errors.length} of ${failed} errors.</small>`;
+        }
+    }
+
+    showTeacherImportAlert(type, title, body, type === 'success' ? 6000 : 0);
+
+    if (successful > 0) {
+        showNotice('success', failed > 0
+            ? `${successful} row(s) imported, ${failed} failed. See details below.`
+            : `${successful} row(s) imported successfully.`);
+    } else {
+        showNotice('error', 'No teachers were imported. See the reasons below.');
+    }
+}
+
+function loadTeacherCredentialBatches(autoSelectLatest = false) {
+    $.ajax({
+        url: '/api/bulk-import/credentials/teacher',
+        type: 'GET',
+        headers: authHeaders(),
+        success: function (response) {
+            const dropdown = $('#teacherCredentialsBatch');
+            const imports = response.imports || [];
+
+            dropdown.empty().append(new Option('Choose an import batch...', ''));
+
+            imports.forEach(function (item) {
+                const label = `Batch #${item.id}  |  ${item.successful_records ?? 0} rows  |  ${item.created_at || 'Date unavailable'}`;
+                dropdown.append(new Option(label, item.id));
+            });
+
+            if (autoSelectLatest && imports.length > 0) {
+                dropdown.val(String(imports[0].id));
+            }
+        },
+        error: function (xhr) {
+            showNotice('error', getErrorMessage(xhr, 'Unable to load credentials history.'));
+        }
+    });
+}
+
+$('#teacherBulkImportForm').on('submit', function (event) {
+    event.preventDefault();
+
+    const file = $('#teacherImportFile')[0].files[0];
+
+    if (!file) {
+        showNotice('error', 'Please select an Excel file.');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const button = $('#teacherImportBtn');
+    setBusy(button, true, 'Importing...', IMPORT_BTN_HTML);
+
+    $.ajax({
+        url: TEACHER_IMPORT_URL,
+        type: 'POST',
+        headers: authHeaders(),
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function (response) {
+            $('#teacherBulkImportForm')[0].reset();
+            renderTeacherImportResult(response);
+
+            if ((response.successful_records ?? 0) > 0) {
+                loadTeachers();
+                loadTeacherCredentialBatches(true);
+            }
+        },
+        error: function (xhr) {
+            const r = xhr.responseJSON;
+
+            if (r && r.total_records !== undefined) {
+                $('#teacherBulkImportForm')[0].reset();
+                renderTeacherImportResult(r);
+                return;
+            }
+
+            const message = getErrorMessage(xhr, 'Unable to import teachers.');
+            showTeacherImportAlert('danger', 'Import Failed', `<p class="mb-0">${esc(message)}</p>`, 0);
+            showNotice('error', message);
+        },
+        complete: function () {
+            setBusy(button, false, '', IMPORT_BTN_HTML);
+        }
+    });
+});
+
+$('#downloadTeacherTemplate').on('click', function (event) {
+    event.preventDefault();
+    downloadAuthenticatedFile('/api/bulk-import/teachers/template', 'teachers_import_template.xlsx');
+});
+
+$('#downloadTeacherCredentials').on('click', function () {
+    const importId = $('#teacherCredentialsBatch').val();
+
+    if (!importId) {
+        showNotice('error', 'Please select an import batch.');
+        return;
+    }
+
+    downloadAuthenticatedFile(`/api/bulk-import/${importId}/credentials`, `teacher_credentials_${importId}.xlsx`);
+});
+
+$('#deleteTeacherCredentials').on('click', function () {
+    const importId = $('#teacherCredentialsBatch').val();
+
+    if (!importId) {
+        showNotice('error', 'Please select an import batch.');
+        return;
+    }
+
+    $('#deleteCredentialsId').val(importId);
+    $('#deleteCredentialsName').text('Import Batch #' + importId);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteCredentialsModal')).show();
+});
+
+$('#confirmDeleteCredentials').on('click', function () {
+    const importId = $('#deleteCredentialsId').val();
+    if (!importId) return;
+
+    const button = $(this).prop('disabled', true).text('Deleting...');
+
+    $.ajax({
+        url: `/api/bulk-import/${encodeURIComponent(importId)}/credentials`,
+        type: 'DELETE',
+        headers: authHeaders(),
+        success: function (response) {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteCredentialsModal')).hide();
+            $('#teacherCredentialsBatch').val('');
+            showNotice('success', response.message || 'Credentials file deleted successfully.');
+            loadTeacherCredentialBatches();
+        },
+        error: function (xhr) {
+            showNotice('error', getErrorMessage(xhr, 'Unable to delete the credentials file.'));
+        },
+        complete: function () {
+            button.prop('disabled', false).text('Delete File');
+        }
+    });
+});
 
     $('#teacherSearch').on('input', applySearch);
 
@@ -1412,7 +1838,8 @@ ${showActions ? `
             return;
         }
         loadTeachers();
-        loadAssignOptions();
+loadAssignOptions();
+if (Perm.can('create_teachers')) loadTeacherCredentialBatches();
     });
 });
 </script>

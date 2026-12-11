@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\Teacher\AIQuizGenerationController;
 use App\Http\Controllers\Api\Student\StudentPracticeController;
 use App\Http\Controllers\Api\Student\StudentPracticeAttemptController;
+use App\Http\Controllers\Api\InstituteAdmin\BulkUserImportController;
 
 Route::post('/forgot-password', [
     ForgotPasswordController::class,
@@ -162,7 +163,35 @@ Route::middleware(['auth:sanctum', 'institute.admin'])->group(function () {
         ->middleware('permission:edit_students');
     Route::delete('/students/{user}', [StudentController::class, 'destroy'])
         ->middleware('permission:delete_students');
+    Route::get('/bulk-import/students/template', [BulkUserImportController::class, 'downloadStudentTemplate'])
+    ->middleware('permission:create_students');
+
+Route::post('/bulk-import/students', [BulkUserImportController::class, 'importStudents'])
+    ->middleware('permission:create_students');
+    Route::get('/bulk-import/{id}/credentials', [BulkUserImportController::class, 'downloadCredentials']);
+    Route::get('/bulk-import/credentials/{userType}', [BulkUserImportController::class, 'listCredentials']);
+
+Route::delete('/bulk-import/{id}/credentials', [BulkUserImportController::class, 'deleteCredentials']);
+Route::get('/bulk-import/teachers/template', [BulkUserImportController::class, 'downloadTeacherTemplate'])
+    ->middleware('permission:create_teachers');
+
+Route::post('/bulk-import/teachers', [BulkUserImportController::class, 'importTeachers'])
+    ->middleware('permission:create_teachers');
+Route::get('/test-credentials-file', function () {
+    $path = storage_path('app/private/bulk-import-credentials/1_students.xlsx');
+
+    return response()->stream(function () use ($path) {
+        $handle = fopen($path, 'rb');
+        fpassthru($handle);
+        fclose($handle);
+    }, 200, [
+        'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Length' => filesize($path),
+        'Content-Disposition' => 'attachment; filename="test.xlsx"',
+    ]);
 });
+});
+
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/superAdmin/profile', [ProfileController::class, 'show']);

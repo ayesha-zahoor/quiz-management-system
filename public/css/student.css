@@ -241,3 +241,43 @@ body[data-style="junior"] .st-pill { padding: 8px 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* =====================================================================
+   Select2 (class "js-select" on a <select>, see Student.select)
+   ===================================================================== */
+
+.select2-container { max-width: 100%; }
+.select2-container--bootstrap-5 .select2-selection {
+    min-height: 46px; display: flex; align-items: center; padding-inline: 6px;
+    border: 1px solid var(--border-color); border-radius: 12px; background-color: var(--surface-color); color: var(--text-color);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+.select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered { padding-left: 8px; color: var(--text-color); font-weight: 600; }
+.select2-container--bootstrap-5 .select2-selection__placeholder { color: var(--muted-color); font-weight: 500; }
+.select2-container--bootstrap-5.select2-container--focus .select2-selection,
+.select2-container--bootstrap-5.select2-container--open .select2-selection {
+    border-color: var(--primary-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary-color) 16%, transparent);
+}
+.select2-container--bootstrap-5 .select2-dropdown {
+    overflow: hidden; margin-top: 6px; border: 1px solid var(--border-color); border-radius: 14px;
+    background: var(--surface-color); box-shadow: var(--shadow-hover);
+}
+.select2-container--bootstrap-5 .select2-search__field { border-radius: 10px; border-color: var(--border-color); }
+.select2-container--bootstrap-5 .select2-search__field:focus { border-color: var(--primary-color); box-shadow: none; }
+.select2-container--bootstrap-5 .select2-results__option { padding: 10px 14px; border-radius: 9px; margin: 2px 6px; font-weight: 500; }
+.select2-container--bootstrap-5 .select2-results__option--highlighted { background: var(--primary-soft) !important; color: var(--secondary-color) !important; }
+.select2-container--bootstrap-5 .select2-results__option--selected { background: var(--primary-color) !important; color: var(--on-primary) !important; font-weight: 700; }
+.select2-container--bootstrap-5 .select2-selection--multiple .select2-selection__choice {
+    border: 0; border-radius: 8px; background: var(--primary-soft); color: var(--secondary-color); font-weight: 700;
+}
+body[data-style="junior"] .select2-container--bootstrap-5 .select2-selection { min-height: 56px; border-radius: 18px; font-size: 16px; }
+
+/* Primary variant of .st-btn (same look as .btn-institute, for non-Bootstrap buttons) */
+.st-btn.primary { border-color: var(--primary-color); background: var(--primary-color); color: var(--on-primary); }
+.st-btn.primary:hover:not(:disabled) { border-color: var(--secondary-color); background: var(--secondary-color); color: var(--on-secondary); }
+
+
+/* Buttons built from <a class="btn btn-institute"> and <button> must look identical: always centered */
+.btn-institute { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-institute > i { margin: 0 !important; }

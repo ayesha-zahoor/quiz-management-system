@@ -102,9 +102,17 @@
 
 .rc-card.is-capturing, .rc-card.is-capturing * { animation: none !important; transition: none !important; }
 
-/* ---------- Buttons under the card ---------- */
-.rc-tools, .rc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: var(--rc-w); margin: 20px auto 0; }
-.rc-actions { margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--border-color); }
+/* ---------- Buttons under the card: same size everywhere (also in junior mode) ---------- */
+.rc-tools, .rc-actions { max-width: var(--rc-w); margin: 20px auto 0; }
+.rc-tools, .rc-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.rc-actions { display: grid; gap: 14px; margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border-color); }
+
+body .rc .st-btn { min-height: 46px; padding: 0 22px; border-radius: 14px; font-size: 14px; }
+.rc-tools .st-btn, .rc-row .st-btn { flex: 1 1 190px; max-width: 250px; }
+
+/* Secondary links (All my results, Browse quizzes): quiet, text-style */
+body .rc .rc-row-links .st-btn { flex: 0 0 auto; min-height: 38px; padding: 0 14px; border-color: transparent; background: transparent; color: var(--muted-color); font-size: 13px; }
+body .rc .rc-row-links .st-btn:hover:not(:disabled) { border-color: transparent; background: var(--primary-soft); color: var(--secondary-color); transform: none; }
 
 .rc.is-loading .rc-hero { display: none; }
 
@@ -120,5 +128,6 @@
     .rc-tile { padding: 12px; }
     .rc-tile b { font-size: 22px; }
     .rc-foot { padding: 12px 20px; }
-    .rc-tools > *, .rc-actions > * { width: 100%; justify-content: center; }
+    .rc-tools .st-btn, .rc-row .st-btn { flex: 1 1 100%; max-width: none; }
+    body .rc .rc-row-links .st-btn { flex: 0 0 auto; }
 }

@@ -12,6 +12,7 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
 
     <style>
         /*
@@ -34,10 +35,15 @@
 
             --slate: #64748B;
             --line: #E2E8F0;
+            --surface-glass: rgba(255, 255, 255, 0.88);
+            --surface-border: rgba(255, 255, 255, 0.8);
+            --radius-card: 18px;
+            --radius-md: 12px;
+            --shadow-card: 0 8px 28px rgba(15, 23, 42, 0.05);
             --sidebar-width: 262px;
         }
 
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
 
         html {
             scrollbar-width: thin;
@@ -52,7 +58,6 @@
             min-height: 100vh;
             color: var(--text-color);
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            /* soft colored glow: this is what the glass cards blur */
             background:
                 radial-gradient(900px 600px at 96% -8%, color-mix(in srgb, var(--accent-color) 32%, transparent), transparent 62%),
                 radial-gradient(820px 620px at 4% 104%, color-mix(in srgb, var(--primary-color) 26%, transparent), transparent 62%),
@@ -122,12 +127,26 @@
 
         .brand-text { min-width: 0; }
         #instituteName { font-size: 15px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-        .brand-text small { display: block; margin-top: 3px; opacity: 0.7; font-size: 12px; }
+        .brand-text small { display: block; margin-top: 3px; opacity: 0.72; font-size: 12px; }
 
-        .teacher-nav { position: relative; flex: 1 1 auto; min-height: 0; padding: 18px 14px; overflow-y: auto; scrollbar-width: none; }
+        .teacher-nav {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 18px 14px;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
         .teacher-nav::-webkit-scrollbar { display: none; }
 
-        .nav-label { margin: 0 8px 10px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: 0.6; }
+        .nav-label {
+            margin: 0 8px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            opacity: 0.62;
+        }
 
         .teacher-nav a {
             display: flex;
@@ -136,12 +155,12 @@
             min-height: 44px;
             padding: 10px 14px;
             margin-bottom: 5px;
-            border-radius: 12px;
+            border-radius: var(--radius-md);
             color: inherit;
             font-size: 14px;
             font-weight: 600;
             opacity: 0.88;
-            transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+            transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
         }
         .teacher-nav a i { width: 20px; font-size: 17px; text-align: center; }
         .teacher-nav a:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; }
@@ -152,24 +171,12 @@
             opacity: 1;
             box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--primary-color) 70%, black);
         }
-        .alert-pop {
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    width: min(420px, 90vw);
-    margin: 0 !important;
-    z-index: 2000;
-    text-align: center;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
-    transition: opacity .4s ease;
-}
-.alert-pop-out { opacity: 0 !important; }
 
-/* Cancels the per-page #alertArea positioning from the review page */
-#alertArea { position: static !important; transform: none !important; width: auto !important; }
-
-        .teacher-sidebar-footer { position: relative; padding: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+        .teacher-sidebar-footer {
+            position: relative;
+            padding: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+        }
 
         .sidebar-user {
             display: flex;
@@ -200,8 +207,14 @@
         .avatar-sm img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
         .sidebar-user-info { flex: 1; min-width: 0; }
-        #teacherSidebarName { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .sidebar-user-info small { display: block; opacity: 0.7; font-size: 11px; margin-top: 1px; }
+        #teacherSidebarName {
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sidebar-user-info small { display: block; opacity: 0.72; font-size: 11px; margin-top: 1px; }
 
         .logout-btn {
             flex: 0 0 auto;
@@ -219,7 +232,13 @@
         .logout-btn:hover { background: #DC2626; }
         .logout-btn:active { transform: scale(0.94); }
 
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(11, 17, 32, 0.45); z-index: 1040; }
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 17, 32, 0.45);
+            z-index: 1040;
+        }
 
         /* ================= Main ================= */
 
@@ -265,7 +284,7 @@
             gap: 10px;
             padding: 5px 12px 5px 6px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.7);
+            background: rgba(255, 255, 255, 0.72);
             border: 1px solid rgba(255, 255, 255, 0.85);
             box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.2);
             transition: box-shadow 0.2s ease;
@@ -277,11 +296,123 @@
 
         .teacher-content { padding: 28px 30px 40px; max-width: 1500px; margin: 0 auto; }
 
-        /* Buttons used across teacher pages */
-        .btn-primary { background: var(--primary-color); border-color: var(--primary-color); color: var(--on-primary); font-weight: 700; }
+        /* ================= Reusable Shared UI & Select2 Styling ================= */
+
+        .ui-glass-card {
+            background: var(--surface-glass);
+            border: 1px solid var(--surface-border);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-card);
+            padding: 24px;
+        }
+
+        .ui-section-title {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-color);
+        }
+
+        .ui-section-subtitle {
+            font-size: 13px;
+            color: var(--slate);
+            margin-bottom: 20px;
+        }
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        .select2-container--default .select2-selection--single {
+            height: 44px;
+            padding: 7px 14px;
+            display: flex;
+            align-items: center;
+            border: 1px solid #dce3ec;
+            border-radius: 9px;
+            background-color: #fff;
+            font-size: 14px;
+            color: var(--text-color);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding: 0;
+            line-height: normal;
+            color: var(--text-color);
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 42px;
+            right: 10px;
+        }
+
+        .select2-container--default.select2-container--open .select2-selection--single,
+        .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
+            outline: none;
+        }
+
+        .select2-container--default .select2-selection--single[aria-disabled="true"],
+        .select2-container--disabled .select2-selection--single {
+            background-color: #e9ecef;
+            opacity: 1;
+            cursor: not-allowed;
+        }
+
+        .select2-dropdown {
+            border: 1px solid #dce3ec;
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+            overflow: hidden;
+            z-index: 2050;
+            font-size: 14px;
+        }
+
+        .select2-container--default .select2-search--dropdown .select2-search__field {
+            border: 1px solid #dce3ec;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+
+        .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+            background-color: var(--primary-color);
+            color: var(--on-primary);
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: var(--on-primary);
+            font-weight: 700;
+        }
         .btn-primary:hover,
         .btn-primary:focus,
-        .btn-primary:active { background: var(--primary-dark) !important; border-color: var(--primary-dark) !important; color: #fff !important; }
+        .btn-primary:active {
+            background: var(--primary-dark) !important;
+            border-color: var(--primary-dark) !important;
+            color: #fff !important;
+        }
+
+        .alert-pop {
+            position: fixed !important;
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            width: min(420px, 90vw);
+            margin: 0 !important;
+            z-index: 2000;
+            text-align: center;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+            transition: opacity .4s ease;
+        }
+        .alert-pop-out { opacity: 0 !important; }
+
+        /* Cancels per-page #alertArea positioning when alerts pop */
+        #alertArea { position: static !important; transform: none !important; width: auto !important; }
 
         /* ================= Responsive ================= */
 
@@ -300,6 +431,7 @@
             .page-heading p { display: none; }
             .topbar-profile-info { display: none; }
             .topbar-profile { padding: 4px; }
+            .ui-glass-card { padding: 18px; }
         }
 
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -329,13 +461,19 @@
                     const hex = (config[pair[0]] || '').replace('#', '');
 
                     if (/^[0-9a-f]{6}$/i.test(hex)) {
-                        const r = parseInt(hex.substr(0, 2), 16), g = parseInt(hex.substr(2, 2), 16), b = parseInt(hex.substr(4, 2), 16);
+                        const r = parseInt(hex.substr(0, 2), 16),
+                              g = parseInt(hex.substr(2, 2), 16),
+                              b = parseInt(hex.substr(4, 2), 16);
                         root.setProperty(pair[1], (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0B1120' : '#FFFFFF');
                     }
                 });
         };
 
-        try { window.applyTeacherTheme(JSON.parse(localStorage.getItem('institute_config') || 'null')); } catch (e) {}
+        try {
+            window.applyTeacherTheme(
+                JSON.parse(localStorage.getItem('teacher_config') || localStorage.getItem('institute_config') || 'null')
+            );
+        } catch (e) {}
     </script>
 
     @stack('styles')
@@ -363,33 +501,28 @@
         <a href="/teacher/dashboard" class="{{ request()->is('teacher/dashboard') ? 'active' : '' }}">
             <i class="bi bi-grid-1x2-fill"></i> Dashboard
         </a>
-        
 
-        <a href='/teacher/quizzes' data-permission="view_quizzes" class="{{ request()->is('teacher/quizzes') ? 'active' : '' }}">
+        <a href="/teacher/quizzes" data-permission="view_quizzes" class="{{ request()->is('teacher/quizzes') ? 'active' : '' }}">
             <i class="bi bi-journal-text"></i> My Quizzes
         </a>
 
         <a href="/teacher/createQuiz" data-permission="create_quizzes" class="{{ request()->is('teacher/createQuiz*') ? 'active' : '' }}">
             <i class="bi bi-plus-circle"></i> Create Quiz
         </a>
-          <a href="/teacher/results" 
-          data-permission="view_results"
-          class="{{ request()->is('teacher/results*') ? 'active' : '' }}"
-          >
-      <i class="bi bi-bar-chart-line"></i> Results
-  </a>
 
-  <a href="/teacher/ai-quiz/generator"
-   class="sidebar-link"
-   data-permission="create_quizzes">
-    <i class="bi bi-stars"></i>
-    <span>AI Quiz Generator</span>
-</a>
-          <a href="#" id="sidebarProfileLink"
-              class="{{ request()->is('teacher/profile*') ? 'active' : '' }}">
-                <i class="bi bi-person-circle"></i>
-                <span>Profile</span>
-            </a>
+        <a href="/teacher/results" data-permission="view_results" class="{{ request()->is('teacher/results*') ? 'active' : '' }}">
+            <i class="bi bi-bar-chart-line"></i> Results
+        </a>
+
+        <a href="/teacher/ai-quiz/generator" data-permission="create_quizzes" class="{{ request()->is('teacher/ai-quiz/generator*') ? 'active' : '' }}">
+            <i class="bi bi-stars"></i>
+            <span>AI Quiz Generator</span>
+        </a>
+
+        <a href="#" id="sidebarProfileLink" class="{{ request()->is('teacher/profile*') ? 'active' : '' }}">
+            <i class="bi bi-person-circle"></i>
+            <span>Profile</span>
+        </a>
     </nav>
 
     <div class="teacher-sidebar-footer">
@@ -419,7 +552,9 @@
     <header class="teacher-topbar">
 
         <div class="topbar-left">
-            <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu"><i class="bi bi-list"></i></button>
+            <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu">
+                <i class="bi bi-list"></i>
+            </button>
 
             <div class="page-heading">
                 <h1>@yield('page-title', 'Dashboard')</h1>
@@ -449,6 +584,7 @@
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="/js/permissions.js"></script>
 
 <script>
@@ -458,10 +594,15 @@
         window.location.href = '/';
     }
 
-    // ---------- Helpers shared with the pages ----------
+    // ---------- Shared Helpers for All Teacher Pages ----------
     window.teacherUi = {
         initialsOf: function (name) {
-            return (name || 'Teacher').trim().split(/\s+/).slice(0, 2).map(p => p.charAt(0).toUpperCase()).join('');
+            return (name || 'Teacher')
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(function (p) { return p.charAt(0).toUpperCase(); })
+                .join('');
         },
 
         imageUrl: function (path) {
@@ -470,57 +611,144 @@
             return '{{ asset("storage") }}/' + path.replace(/^\/+/, '');
         },
 
-        // Shows the picture when it loads, otherwise keeps the fallback (initials / icon)
         setImage: function (imgSelector, path, fallbackSelector) {
-            const $img = $(imgSelector), $fallback = $(fallbackSelector);
+            const $img = $(imgSelector);
+            const $fallback = $(fallbackSelector);
 
             $img.off('load.t error.t').addClass('d-none');
             $fallback.removeClass('d-none');
 
             if (!path) return;
 
-            $img.on('load.t', function () { $fallback.addClass('d-none'); $img.removeClass('d-none'); })
-                .on('error.t', function () { $img.addClass('d-none'); $fallback.removeClass('d-none'); })
+            $img.on('load.t', function () {
+                    $fallback.addClass('d-none');
+                    $img.removeClass('d-none');
+                })
+                .on('error.t', function () {
+                    $img.addClass('d-none');
+                    $fallback.removeClass('d-none');
+                })
                 .attr('src', window.teacherUi.imageUrl(path));
+        },
+
+        escapeHtml: function (value) {
+            return $('<div>').text(value ?? '').html();
+        },
+
+        getErrorMessage: function (xhr, fallback) {
+            const response = xhr && xhr.responseJSON;
+            if (response && response.errors) {
+                return Object.values(response.errors).flat().join(' ');
+            }
+            return (response && response.message) || fallback || 'Something went wrong. Please try again.';
+        },
+
+        setButtonLoading: function ($btn, isLoading, loadingHtml, defaultHtml) {
+            if (!$btn || !$btn.length) return;
+            if (isLoading) {
+                if (defaultHtml !== undefined) $btn.data('defaultHtml', defaultHtml);
+                else if (!$btn.data('defaultHtml')) $btn.data('defaultHtml', $btn.html());
+                $btn.prop('disabled', true).html(loadingHtml);
+            } else {
+                $btn.prop('disabled', false).html(defaultHtml || $btn.data('defaultHtml') || '');
+            }
+        },
+
+        apiRequest: function (options) {
+            const defaults = {
+                type: 'GET',
+                headers: {
+                    Authorization: 'Bearer ' + window.token,
+                    Accept: 'application/json'
+                }
+            };
+            const mergedHeaders = Object.assign({}, defaults.headers, options.headers || {});
+            return $.ajax(Object.assign({}, defaults, options, { headers: mergedHeaders }));
+        },
+
+        // Initializes Select2 on <select> elements (opt out via .no-select2)
+        initSelect2: function (context) {
+            if (!$.fn.select2) return;
+            const $root = context ? $(context) : $(document);
+
+            $root.find('select').not('.no-select2').each(function () {
+                const $el = $(this);
+                if ($el.hasClass('select2-hidden-accessible')) return;
+
+                const $modal = $el.closest('.modal');
+                const config = {
+                    width: '100%',
+                    minimumResultsForSearch: $el.data('search') === false ? Infinity : 5
+                };
+
+                if ($modal.length) {
+                    config.dropdownParent = $modal;
+                }
+
+                $el.select2(config);
+            });
+        },
+
+        // Refreshes Select2 after dynamically changing <option>s or disabled state
+        refreshSelect2: function ($el) {
+            const $target = $($el);
+            if (!$target.length || !$.fn.select2) return;
+            if ($target.hasClass('select2-hidden-accessible')) {
+                $target.trigger('change.select2');
+            } else {
+                window.teacherUi.initSelect2($target.parent());
+            }
         }
     };
 
-    // ---------- Mobile menu ----------
+    // ---------- Mobile Menu, Select2 & Logout ----------
     $(function () {
-        const sidebar = $('#teacherSidebar'), overlay = $('#sidebarOverlay');
+        window.teacherUi.initSelect2(document);
 
-        function openMenu()  { sidebar.addClass('open'); overlay.addClass('show'); document.body.style.overflow = 'hidden'; }
-        function closeMenu() { sidebar.removeClass('open'); overlay.removeClass('show'); document.body.style.overflow = ''; }
+        const sidebar = $('#teacherSidebar');
+        const overlay = $('#sidebarOverlay');
+
+        function openMenu() {
+            sidebar.addClass('open');
+            overlay.addClass('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMenu() {
+            sidebar.removeClass('open');
+            overlay.removeClass('show');
+            document.body.style.overflow = '';
+        }
 
         $('#menuBtn').on('click', openMenu);
         overlay.on('click', closeMenu);
         sidebar.find('a').on('click', closeMenu);
-        $(window).on('resize', () => { if (window.innerWidth > 991) closeMenu(); });
+        $(window).on('resize', function () {
+            if (window.innerWidth > 991) closeMenu();
+        });
 
         $('#teacherLogout').on('click', function () {
-            $(this).prop('disabled', true);
+            const $btn = $(this);
+            $btn.prop('disabled', true);
 
-            $.ajax({
+            window.teacherUi.apiRequest({
                 url: '/api/logout',
-                type: 'POST',
-                headers: { Authorization: 'Bearer ' + window.token, Accept: 'application/json' }
+                type: 'POST'
             }).always(function () {
-                // Always sign out on this device, even if the request fails
                 localStorage.removeItem('api_token');
                 localStorage.removeItem('user');
                 localStorage.removeItem('teacher_config');
                 localStorage.removeItem('is_system_admin');
-localStorage.removeItem('permissions');
+                localStorage.removeItem('permissions');
                 window.location.href = '/';
             });
         });
     });
 
-    // ---------- One dashboard request, shared with the page ----------
-    window.teacherDashboard = $.ajax({
+    // ---------- Shared Dashboard Data Request ----------
+    window.teacherDashboard = window.teacherUi.apiRequest({
         url: '/api/teacher/dashboard',
-        type: 'GET',
-        headers: { Authorization: 'Bearer ' + window.token, Accept: 'application/json' }
+        type: 'GET'
     });
 
     window.teacherDashboard.done(function (response) {
@@ -531,14 +759,12 @@ localStorage.removeItem('permissions');
         const institute = data.institute || {};
         const teacherId = teacher.id;
 
-// const teacherId = teacher.id;
+        if (teacherId) {
+            const profileUrl = '/teacher/profile/' + encodeURIComponent(teacherId);
+            $('#sidebarProfileLink').attr('href', profileUrl);
+            $('#topbarProfileLink').attr('href', profileUrl);
+        }
 
-if (teacherId) {
-    const profileUrl = '/teacher/profile/' + encodeURIComponent(teacherId);
-
-    $('#sidebarProfileLink').attr('href', profileUrl);
-    $('#topbarProfileLink').attr('href', profileUrl);
-}
         const configuration = data.configuration || institute.configuration || null;
         const name = teacher.name || data.teacher_name || 'Teacher';
         const ui = window.teacherUi;
@@ -554,60 +780,60 @@ if (teacherId) {
         if (configuration) {
             window.applyTeacherTheme(configuration);
             localStorage.setItem('teacher_config', JSON.stringify(configuration));
-            
-        
         }
 
-        // Kept for pages that still listen for it
         $(document).trigger('teacher:dashboard-loaded', [data]);
     });
-//   console.log('jQuery available:', typeof window.jQuery);
-//     console.log('$ available:', typeof window.$);
-window.confirmBox = function (message, onYes, yesText, type) {
-    type = type || 'danger';
-    $('#confirmBoxModal').remove();
 
-    const el = $(`
-        <div class="modal fade" id="confirmBoxModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-centered modal-sm">
-                <div class="modal-content border-0 shadow">
-                    <div class="modal-body text-center p-4">
-                        <div class="mb-3 fs-1 text-${type}"><i class="bi ${type === 'warning' ? 'bi-exclamation-triangle' : 'bi-exclamation-circle'}"></i></div>
-                        <p class="mb-4"></p>
-                        <div class="d-flex justify-content-center gap-2">
-                            <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
-                            <button type="button" class="btn btn-${type} confirm-yes px-4"></button>
+    // ---------- Reusable Confirmation Modal ----------
+    window.confirmBox = function (message, onYes, yesText, type) {
+        type = type || 'danger';
+        $('#confirmBoxModal').remove();
+
+        const el = $(`
+            <div class="modal fade" id="confirmBoxModal" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content border-0 shadow">
+                        <div class="modal-body text-center p-4">
+                            <div class="mb-3 fs-1 text-${type}"><i class="bi ${type === 'warning' ? 'bi-exclamation-triangle' : 'bi-exclamation-circle'}"></i></div>
+                            <p class="mb-4"></p>
+                            <div class="d-flex justify-content-center gap-2">
+                                <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-${type} confirm-yes px-4"></button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>`).appendTo('body');
+            </div>`).appendTo('body');
 
-    el.find('p').text(message);
-    el.find('.confirm-yes').text(yesText || 'Delete');
+        el.find('p').text(message);
+        el.find('.confirm-yes').text(yesText || 'Delete');
 
-    const modal = new bootstrap.Modal(el[0]);
-    el.find('.confirm-yes').on('click', function () { modal.hide(); onYes(); });
-    el.on('hidden.bs.modal', function () { el.remove(); });
-    modal.show();
-};
-// Any alert a page adds appears in the center, then fades out and removes itself
-new MutationObserver(function (mutations) {
-    mutations.forEach(function (m) {
-        m.addedNodes.forEach(function (node) {
-            if (node.nodeType !== 1) return;
-            const alerts = node.matches('.alert') ? [node] : node.querySelectorAll('.alert');
-            alerts.forEach(popAlert);
+        const modal = new bootstrap.Modal(el[0]);
+        el.find('.confirm-yes').on('click', function () {
+            modal.hide();
+            if (typeof onYes === 'function') onYes();
         });
-    });
-}).observe(document.body, { childList: true, subtree: true });
+        el.on('hidden.bs.modal', function () { el.remove(); });
+        modal.show();
+    };
 
-function popAlert(el) {
-    el.classList.add('alert-pop');
+    // ---------- Auto-Pop Alerts ----------
+    new MutationObserver(function (mutations) {
+        mutations.forEach(function (m) {
+            m.addedNodes.forEach(function (node) {
+                if (node.nodeType !== 1) return;
+                const alerts = node.matches('.alert') ? [node] : node.querySelectorAll('.alert');
+                alerts.forEach(popAlert);
+            });
+        });
+    }).observe(document.body, { childList: true, subtree: true });
 
-    setTimeout(function () { el.classList.add('alert-pop-out'); }, 3500);
-    setTimeout(function () { el.remove(); }, 4000);
-}
+    function popAlert(el) {
+        el.classList.add('alert-pop');
+        setTimeout(function () { el.classList.add('alert-pop-out'); }, 3500);
+        setTimeout(function () { el.remove(); }, 4000);
+    }
 </script>
 
 @stack('scripts')

@@ -51,6 +51,86 @@
         </div>
     </div>
 
+    {{-- Bulk Student Import --}}
+    <div class="card border-0 shadow-sm mb-4 bulk-import-card">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start align-items-sm-center flex-wrap gap-3 pb-3 mb-3 border-bottom">
+                <div>
+                    <h5 class="mb-1">Bulk Import Students</h5>
+                    <small class="text-muted">Upload a spreadsheet to create multiple student accounts at once.</small>
+                </div>
+
+                <a href="/api/bulk-import/students/template"
+                   class="btn btn-theme-outline btn-sm px-3 py-2"
+                   id="downloadStudentTemplate">
+                    <i class="bi bi-download me-1"></i> Download Template
+                </a>
+            </div>
+
+            <form id="studentBulkImportForm">
+                <label for="studentImportFile" class="form-label fw-semibold small mb-2">
+                    Select Spreadsheet File
+                </label>
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-8 col-lg-9">
+                        <input type="file"
+                               class="form-control"
+                               id="studentImportFile"
+                               accept=".xlsx,.xls,.csv"
+                               required>
+                    </div>
+                    <div class="col-md-4 col-lg-3">
+                        <button type="submit" class="btn btn-primary w-100" id="studentImportBtn">
+                            <i class="bi bi-upload me-1"></i> Import Students
+                        </button>
+                    </div>
+                </div>
+                <small class="text-muted d-block mt-2">
+                    Supported formats: <strong>.xlsx</strong>, <strong>.xls</strong>, and <strong>.csv</strong> (Max size: 10 MB).
+                </small>
+            </form>
+
+            <div id="studentImportResult" class="mt-3" style="display:none;"></div>
+
+            <div class="credentials-box mt-4 pt-3 border-top">
+    <div class="mb-2">
+        <label for="studentCredentialsBatch" class="form-label fw-semibold mb-1">
+            Student Credentials
+        </label>
+        <small class="text-muted d-block">
+            Select an import batch to download or delete its credentials.
+        </small>
+    </div>
+
+    <div class="row g-2 align-items-center">
+        <div class="col-md-8 col-lg-9">
+            <div class="credentials-select-wrap">
+                <i class="bi bi-folder2-open"></i>
+                <select id="studentCredentialsBatch" class="form-select credentials-select">
+                    <option value="">Choose an import batch...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-3">
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-success flex-grow-1"
+                        id="downloadStudentCredentials">
+                    <i class="bi bi-download me-1"></i> Download
+                </button>
+
+                <button type="button" class="btn btn-outline-danger px-3"
+                        id="deleteStudentCredentials"
+                        title="Delete selected credentials">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+        </div>
+    </div>
+
     {{-- Student list --}}
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white border-0 px-4 py-3">
@@ -185,29 +265,44 @@
     </div>
 </div>
 
+
+
 {{-- Delete confirmation modal --}}
 <div class="modal fade" id="deleteStudentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
+
             <div class="modal-body text-center p-4">
                 <div class="delete-icon mb-3">
                     <i class="bi bi-trash"></i>
                 </div>
-                <h5>Delete Student?</h5>
-                <p class="text-muted">
-                    <strong id="deleteStudentName">This student</strong> will be removed permanently.
-                    This action cannot be undone.
+
+                <h5 id="deleteModalTitle">Delete Student?</h5>
+
+                <p class="text-muted mb-3">
+                    <strong id="deleteStudentName">This student</strong>
+                    <span id="deleteModalMessage">
+                        will be removed permanently. This action cannot be undone.
+                    </span>
                 </p>
+
                 <input type="hidden" id="deleteStudentId">
 
                 <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger px-4" id="confirmDeleteStudent">Delete</button>
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="button" class="btn btn-danger px-4" id="confirmDeleteStudent">
+                        Delete
+                    </button>
                 </div>
             </div>
+
         </div>
     </div>
 </div>
+
 @endsection
 
 @push('styles')
@@ -238,6 +333,33 @@
     .search-box { width: 320px; max-width: 100%; }
     .search-box .form-control { border-left: 0; }
     .search-box .input-group-text { border-right: 0; }
+
+    /* Bulk Import Card */
+    .bulk-import-card .form-control,
+    .bulk-import-card .form-select,
+    .bulk-import-card .btn {
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bulk-import-card .form-control[type="file"] {
+        padding-top: 0.45rem;
+    }
+
+    .btn-theme-outline {
+        border: 1px solid var(--primary-color);
+        color: var(--primary-color);
+        background-color: transparent;
+        font-weight: 500;
+        transition: all 0.15s ease;
+    }
+
+    .btn-theme-outline:hover {
+        background-color: var(--primary-color);
+        color: var(--background-color);
+    }
 
     /* ---------- Table ---------- */
     .student-table { min-width: 900px; transition: opacity .15s ease; }
@@ -370,80 +492,103 @@
         .pager-bar { justify-content: center; }
     }
 
-/* Theme-based Student Management colors */
+    /* Theme-based Student Management colors */
+    .icon-box {
+        background: color-mix(in srgb, var(--secondary-color) 15%, var(--background-color));
+        color: var(--primary-color);
+    }
 
-.icon-box {
-    background: color-mix(in srgb, var(--secondary-color) 15%, var(--background-color));
-    color: var(--primary-color);
+    .student-table thead th {
+        background: var(--background-color);
+        color: var(--text-color);
+    }
+
+    .student-cell small {
+        color: var(--secondary-color);
+    }
+
+    .student-avatar,
+    .class-tag,
+    .attempt-pill,
+    .edit-btn {
+        background: color-mix(in srgb, var(--secondary-color) 15%, var(--background-color));
+        color: var(--primary-color);
+    }
+
+    .delete-btn,
+    .delete-icon {
+        background: color-mix(in srgb, var(--accent-color) 15%, var(--background-color));
+        color: var(--accent-color);
+    }
+
+    .field-error {
+        color: var(--accent-color);
+    }
+
+    .photo-preview {
+        border-color: var(--secondary-color);
+    }
+
+    .btn-primary {
+        background-color: var(--primary-color) !important;
+        border-color: var(--primary-color) !important;
+        color: var(--background-color) !important;
+    }
+
+    .btn-primary:hover {
+        background-color: var(--secondary-color) !important;
+        border-color: var(--secondary-color) !important;
+        color: var(--background-color) !important;
+    }
+
+    .btn-primary:focus {
+        box-shadow: 0 0 0 3px var(--accent-color) !important;
+    }
+
+    .btn-danger {
+        background-color: var(--accent-color) !important;
+        border-color: var(--accent-color) !important;
+        color: var(--background-color) !important;
+    }
+
+    .btn-light {
+        background-color: var(--background-color) !important;
+        border-color: var(--secondary-color) !important;
+        color: var(--text-color) !important;
+    }
+
+    .bg-white {
+        background-color: var(--background-color) !important;
+    }
+    .credentials-select-wrap {
+    position: relative;
 }
 
-.student-table thead th {
-    background: var(--background-color);
+.credentials-select-wrap > i {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary-color);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.credentials-select {
+    height: 44px !important;
+    padding-left: 38px !important;
+    border: 1px solid var(--secondary-color);
+    border-radius: 8px;
+    background-color: var(--background-color);
     color: var(--text-color);
+    font-size: 14px;
+    cursor: pointer;
 }
 
-.student-cell small {
-    color: var(--secondary-color);
+.credentials-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 15%, transparent);
 }
-
-.student-avatar,
-.class-tag,
-.attempt-pill,
-.edit-btn {
-    background: color-mix(in srgb, var(--secondary-color) 15%, var(--background-color));
-    color: var(--primary-color);
-}
-
-.delete-btn,
-.delete-icon {
-    background: color-mix(in srgb, var(--accent-color) 15%, var(--background-color));
-    color: var(--accent-color);
-}
-
-.field-error {
-    color: var(--accent-color);
-}
-
-.photo-preview {
-    border-color: var(--secondary-color);
-}
-
-/* Primary buttons */
-.btn-primary {
-    background-color: var(--primary-color) !important;
-    border-color: var(--primary-color) !important;
-    color: var(--background-color) !important;
-}
-
-.btn-primary:hover {
-    background-color: var(--secondary-color) !important;
-    border-color: var(--secondary-color) !important;
-    color: var(--background-color) !important;
-}
-
-.btn-primary:focus {
-    box-shadow: 0 0 0 3px var(--accent-color) !important;
-}
-
-/* Danger buttons */
-.btn-danger {
-    background-color: var(--accent-color) !important;
-    border-color: var(--accent-color) !important;
-    color: var(--background-color) !important;
-}
-
-/* Light buttons */
-.btn-light {
-    background-color: var(--background-color) !important;
-    border-color: var(--secondary-color) !important;
-    color: var(--text-color) !important;
-}
-
-/* White Bootstrap utility backgrounds */
-.bg-white {
-    background-color: var(--background-color) !important;
-}
-
 </style>
 @endpush
 
@@ -452,6 +597,8 @@
     let allStudents = [];
     let currentPage = 1;
     let searchTimer = null;
+    let pendingDeleteType = 'student';
+let pendingCredentialImportId = null;
 
     // ---------- Helpers ----------
     function escapeHtml(value) {
@@ -491,15 +638,15 @@
         return response?.message || fallback;
     }
 
- function responseItems(response) {
-    if (Array.isArray(response)) return response;
-    if (Array.isArray(response?.data)) return response.data;
-    if (Array.isArray(response?.data?.data)) return response.data.data;
-    if (Array.isArray(response?.classes)) return response.classes;
-    if (Array.isArray(response?.data?.classes)) return response.data.classes;
+    function responseItems(response) {
+        if (Array.isArray(response)) return response;
+        if (Array.isArray(response?.data)) return response.data;
+        if (Array.isArray(response?.data?.data)) return response.data.data;
+        if (Array.isArray(response?.classes)) return response.classes;
+        if (Array.isArray(response?.data?.classes)) return response.data.classes;
 
-    return [];
-}
+        return [];
+    }
 
     function studentClassList(student) {
         return student.student_classes || [];
@@ -509,7 +656,6 @@
         return studentClassList(student).map(c => c.class_name).join(', ');
     }
 
-    // Inline field errors
     function clearFieldErrors() {
         $('#studentForm .field-error').text('');
         $('#studentForm .is-invalid').removeClass('is-invalid');
@@ -529,23 +675,17 @@
                 'Authorization': 'Bearer ' + token,
                 'Accept': 'application/json'
             },
-           success: function (response) {
-    const classes = responseItems(response);
+            success: function (response) {
+                const classes = responseItems(response);
 
-    console.log('Parsed classes:', classes);
-    console.log('Dropdown before update:', $('#studentClass').length);
+                let options = '<option value="">Select Class</option>';
+                classes.forEach(function (item) {
+                    options += `<option value="${item.id}">${escapeHtml(item.class_name)}</option>`;
+                });
 
-    let options = '<option value="">Select Class</option>';
-
-    classes.forEach(function (item) {
-        options += `<option value="${item.id}">${escapeHtml(item.class_name)}</option>`;
-    });
-
-    $('#studentClass').html(options);
-    if (selectedId) $('#studentClass').val(String(selectedId));
-
-    console.log('Dropdown options after update:', $('#studentClass option').length);
-},
+                $('#studentClass').html(options);
+                if (selectedId) $('#studentClass').val(String(selectedId));
+            },
             error: function (xhr) {
                 showStudentMessage('error', getStudentError(xhr, 'Unable to load classes.'));
             }
@@ -618,10 +758,11 @@
 
         const startAt = paginator.from || 1;
         let rows = '';
-         const canEdit = Perm.can('edit_students');
-const canDelete = Perm.can('delete_students');
-const showActions = canEdit || canDelete;
-$('th.col-actions').toggleClass('d-none', !showActions);
+        const canEdit = Perm.can('edit_students');
+        const canDelete = Perm.can('delete_students');
+        const showActions = canEdit || canDelete;
+        $('th.col-actions').toggleClass('d-none', !showActions);
+
         students.forEach(function (student, index) {
             const photo = student.profile_image
                 ? `<img src="/storage/${escapeHtml(student.profile_image)}" class="student-avatar" alt="">`
@@ -649,14 +790,14 @@ $('th.col-actions').toggleClass('d-none', !showActions);
                     <td><span class="attempt-pill"><i class="bi bi-journal-check"></i>${student.quiz_attempts_count ?? 0}</span></td>
                     <td class="cell-nowrap">${formatJoined(student.created_at)}</td>
                     ${showActions ? `
-<td class="text-end pe-4">
-    <div class="action-buttons">
-        ${canEdit ? `<button type="button" class="action-btn edit-btn" data-id="${student.id}"
-            data-bs-toggle="modal" data-bs-target="#studentModal"><i class="bi bi-pencil"></i> Edit</button>` : ''}
-        ${canDelete ? `<button type="button" class="action-btn delete-btn" data-id="${student.id}"
-            data-bs-toggle="modal" data-bs-target="#deleteStudentModal"><i class="bi bi-trash"></i> Delete</button>` : ''}
-    </div>
-</td>` : ''}
+                    <td class="text-end pe-4">
+                        <div class="action-buttons">
+                            ${canEdit ? `<button type="button" class="action-btn edit-btn" data-id="${student.id}"
+                                data-bs-toggle="modal" data-bs-target="#studentModal"><i class="bi bi-pencil"></i> Edit</button>` : ''}
+                            ${canDelete ? `<button type="button" class="action-btn delete-btn" data-id="${student.id}"
+                                data-bs-toggle="modal" data-bs-target="#deleteStudentModal"><i class="bi bi-trash"></i> Delete</button>` : ''}
+                        </div>
+                    </td>` : ''}
                 </tr>
             `;
         });
@@ -694,7 +835,6 @@ $('th.col-actions').toggleClass('d-none', !showActions);
         loadStudents(Number($(this).data('page')));
     });
 
-    // Search on the server, after the user stops typing
     $('#studentSearch').on('input', function () {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function () { loadStudents(1); }, 300);
@@ -712,11 +852,10 @@ $('th.col-actions').toggleClass('d-none', !showActions);
         $('#studentPhotoPreview').hide().attr('src', '');
     }
 
-    // One handler decides: opened by an Edit button = fill the form, otherwise = blank form
     $('#studentModal').on('show.bs.modal', function (event) {
         const trigger = event.relatedTarget ? $(event.relatedTarget).closest('.edit-btn') : $();
         const isEdit = trigger.length > 0;
-if (isEdit ? !Perm.can('edit_students') : !Perm.can('create_students')) { event.preventDefault(); return; }
+        if (isEdit ? !Perm.can('edit_students') : !Perm.can('create_students')) { event.preventDefault(); return; }
 
         resetStudentForm();
 
@@ -746,7 +885,6 @@ if (isEdit ? !Perm.can('edit_students') : !Perm.can('create_students')) { event.
             $('#studentPhotoPreview').attr('src', '/storage/' + student.profile_image).show();
         }
 
-        // Classes are already loaded into the dropdown, so just select the right one
         if ($('#studentClass option').length > 1) {
             $('#studentClass').val(String(classId));
         } else {
@@ -754,7 +892,6 @@ if (isEdit ? !Perm.can('edit_students') : !Perm.can('create_students')) { event.
         }
     });
 
-    // Preview a newly chosen photo
     $('#studentPhoto').on('change', function () {
         const file = this.files[0];
 
@@ -794,7 +931,6 @@ if (isEdit ? !Perm.can('edit_students') : !Perm.can('create_students')) { event.
             formData.append('_method', 'PUT');
         }
 
-        // Blank password while editing = keep the current one
         if (!password) {
             formData.delete('password');
             formData.delete('password_confirmation');
@@ -814,10 +950,7 @@ if (isEdit ? !Perm.can('edit_students') : !Perm.can('create_students')) { event.
             contentType: false,
             success: function (response) {
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('studentModal')).hide();
-
-                // New students appear first (latest), edited ones stay on the same page
                 loadStudents(id ? currentPage : 1);
-
                 showStudentMessage(
                     'success',
                     response.message || (id ? 'Student updated successfully.' : 'Student created successfully.')
@@ -840,59 +973,465 @@ if (isEdit ? !Perm.can('edit_students') : !Perm.can('create_students')) { event.
     });
 
     // ---------- Delete (always asks first) ----------
-    $('#deleteStudentModal').on('show.bs.modal', function (event) {
-        const trigger = $(event.relatedTarget).closest('.delete-btn');
-        if (!Perm.can('delete_students')) { event.preventDefault(); return; }
-        const student = allStudents.find(item => String(item.id) === String(trigger.data('id')));
+  $('#deleteStudentModal').on('show.bs.modal', function (event) {
 
-        $('#deleteStudentId').val(trigger.data('id') || '');
-        $('#deleteStudentName').text(student ? student.name : 'This student');
-    });
+    if (pendingDeleteType === 'credentials') {
+        const importId = pendingCredentialImportId;
 
-    $('#confirmDeleteStudent').on('click', function () {
-        const id = $('#deleteStudentId').val();
+        $('#deleteStudentId').val('');
+        $('#deleteStudentName').text(`Import Batch #${importId}`);
+        $('#deleteModalTitle').text('Delete Credentials File?');
+        $('#deleteModalMessage').text(
+            ' credentials will be permanently deleted. Student accounts and their current passwords will not be affected.'
+        );
+        $('#confirmDeleteStudent').text('Delete File');
 
-        if (!id) {
-            showStudentMessage('error', 'Select a student to delete.');
+        return;
+    }
+
+    pendingDeleteType = 'student';
+
+    const trigger = $(event.relatedTarget).closest('.delete-btn');
+
+    if (!Perm.can('delete_students')) {
+        event.preventDefault();
+        return;
+    }
+
+    const student = allStudents.find(
+        item => String(item.id) === String(trigger.data('id'))
+    );
+
+    $('#deleteStudentId').val(trigger.data('id') || '');
+    $('#deleteStudentName').text(student ? student.name : 'This student');
+    $('#deleteModalTitle').text('Delete Student?');
+    $('#deleteModalMessage').text(
+        'will be removed permanently. This action cannot be undone.'
+    );
+    $('#confirmDeleteStudent').text('Delete');
+});
+
+   $('#confirmDeleteStudent').on('click', function () {
+
+    if (pendingDeleteType === 'credentials') {
+
+        const importId = pendingCredentialImportId;
+
+        if (!importId) {
+            showStudentMessage('error', 'Select an import batch first.');
             return;
         }
 
         const button = $(this).prop('disabled', true).text('Deleting...');
 
         $.ajax({
-            url: '/api/students/' + encodeURIComponent(id),
+            url: `/api/bulk-import/${importId}/credentials`,
             type: 'DELETE',
             headers: {
                 'Authorization': 'Bearer ' + token,
                 'Accept': 'application/json'
             },
             success: function (response) {
-                bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteStudentModal')).hide();
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById('deleteStudentModal')
+                ).hide();
 
-                // If that was the last row on this page, go back one page
-                loadStudents(allStudents.length === 1 && currentPage > 1 ? currentPage - 1 : currentPage);
+                $('#studentCredentialsBatch').val('');
 
-                showStudentMessage('success', response.message || 'Student deleted successfully.');
+                showStudentMessage(
+                    'success',
+                    response.message || 'Credentials file deleted successfully.'
+                );
+
+                loadStudentCredentialBatches();
             },
             error: function (xhr) {
-                showStudentMessage('error', getStudentError(xhr, 'Unable to delete student.'));
+                showStudentMessage(
+                    'error',
+                    getStudentError(xhr, 'Unable to delete the credentials file.')
+                );
             },
             complete: function () {
-                button.prop('disabled', false).text('Delete');
-                $('#deleteStudentId').val('');
+                button.prop('disabled', false);
             }
         });
-    });
 
-   $(document).ready(function () {
-    Perm.ready.always(function () {
-        if (!Perm.can('view_students')) {
-            $('#studentTableBody').html('<tr><td colspan="7" class="text-center py-5 text-muted">You do not have permission to view students.</td></tr>');
-            return;
+        return;
+    }
+
+    const id = $('#deleteStudentId').val();
+
+    if (!id) {
+        showStudentMessage('error', 'Select a student to delete.');
+        return;
+    }
+
+    const button = $(this).prop('disabled', true).text('Deleting...');
+
+    $.ajax({
+        url: '/api/students/' + encodeURIComponent(id),
+        type: 'DELETE',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/json'
+        },
+        success: function (response) {
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById('deleteStudentModal')
+            ).hide();
+
+            loadStudents(
+                allStudents.length === 1 && currentPage > 1
+                    ? currentPage - 1
+                    : currentPage
+            );
+
+            showStudentMessage(
+                'success',
+                response.message || 'Student deleted successfully.'
+            );
+        },
+        error: function (xhr) {
+            showStudentMessage(
+                'error',
+                getStudentError(xhr, 'Unable to delete student.')
+            );
+        },
+        complete: function () {
+            button.prop('disabled', false);
+            $('#deleteStudentId').val('');
         }
-        if (Perm.can('view_classes')) loadClasses();
-        loadStudents();
     });
 });
+
+    // ---------- Download authenticated files ----------
+    function triggerBlobDownload(blob, fileName) {
+        const fileUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = fileUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () {
+            URL.revokeObjectURL(fileUrl);
+        }, 1000);
+    }
+
+   
+
+function downloadAuthenticatedFile(url, fallbackFileName) {
+    $.ajax({
+        url: url,
+        type: 'GET',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream'
+        },
+        xhrFields: {
+            responseType: 'blob'
+        },
+        success: function (file, status, xhr) {
+            console.log('HTTP status:', xhr.status);
+            console.log('Content-Length:', xhr.getResponseHeader('Content-Length'));
+            console.log('Content-Type:', xhr.getResponseHeader('Content-Type'));
+            console.log('Blob size:', file.size);
+
+            if (!(file instanceof Blob) || file.size === 0) {
+                showStudentMessage('error', 'The downloaded file is empty or invalid.');
+                return;
+            }
+
+            file.slice(0, 8).arrayBuffer().then(function (buffer) {
+                const bytes = Array.from(new Uint8Array(buffer));
+
+                console.log('First 8 bytes:', bytes);
+
+                const contentType = (
+                    xhr.getResponseHeader('Content-Type') || file.type || ''
+                ).toLowerCase();
+
+                if (contentType.includes('application/json') ||
+                    contentType.includes('text/html')) {
+                    file.text().then(function (text) {
+                        let message = 'Unable to download the file.';
+
+                        try {
+                            const parsed = JSON.parse(text);
+                            message = parsed.message || message;
+                        } catch (e) {}
+
+                        showStudentMessage('error', message);
+                    });
+
+                    return;
+                }
+
+                if (
+                    bytes[0] !== 80 ||
+                    bytes[1] !== 75 ||
+                    bytes[2] !== 3 ||
+                    bytes[3] !== 4
+                ) {
+                    showStudentMessage(
+                        'error',
+                        'The downloaded response does not begin with a valid XLSX signature.'
+                    );
+                    return;
+                }
+
+                let fileName = fallbackFileName;
+
+                const disposition = xhr.getResponseHeader('Content-Disposition') || '';
+                const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
+
+                if (match && match[1]) {
+                    fileName = match[1].replace(/['"]/g, '').trim();
+                }
+
+                triggerBlobDownload(file, fileName);
+            });
+        },
+        error: function (xhr) {
+            showStudentMessage(
+                'error',
+                getStudentError(xhr, 'Unable to download the file.')
+            );
+        }
+    });
+}
+
+
+
+    // ---------- Load credentials import history ----------
+  
+function loadStudentCredentialBatches(autoSelectLatest = false) {
+    $.ajax({
+        url: '/api/bulk-import/credentials/student',
+        type: 'GET',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/json'
+        },
+        success: function (response) {
+            const dropdown = $('#studentCredentialsBatch');
+
+            dropdown.empty();
+            dropdown.append(new Option('Select an import batch...', ''));
+
+            const imports = response.imports || [];
+
+            imports.forEach(function (item) {
+                const dateLabel = item.created_at
+    ? formatJoined(item.created_at)
+    : 'Date unavailable';
+
+const studentCount = item.successful_records ?? 0;
+
+const label = `Batch #${item.id}  |  ${studentCount} students  |  ${dateLabel}`;
+
+dropdown.append(new Option(label, item.id));
+            });
+
+            if (autoSelectLatest && imports.length > 0) {
+                dropdown.val(String(imports[0].id));
+            }
+        },
+        error: function (xhr) {
+            showStudentMessage(
+                'error',
+                getStudentError(xhr, 'Unable to load credentials history.')
+            );
+        }
+    });
+}
+   let importResultTimer = null;
+
+function showStudentImportAlert(type, title, bodyHtml, autoHideMs) {
+    clearTimeout(importResultTimer);
+    const box = $('#studentImportResult');
+
+    box.stop(true, true).html(`
+        <div class="alert alert-${type} alert-dismissible mb-0" role="alert">
+            <h6 class="mb-2">${title}</h6>
+            ${bodyHtml}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `).show();
+
+    box[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    if (autoHideMs) {
+        importResultTimer = setTimeout(function () {
+            box.fadeOut(300, function () { box.empty(); });
+        }, autoHideMs);
+    }
+}
+
+function renderStudentImportResult(response) {
+    const total = response.total_records ?? 0;
+    const successful = response.successful_records ?? 0;
+    const failed = response.failed_records ?? 0;
+    const errors = response.errors || [];
+
+    const type = successful === 0 ? 'danger' : (failed > 0 ? 'warning' : 'success');
+    const title = successful === 0
+        ? 'Import Failed'
+        : (failed > 0 ? 'Import Completed With Errors' : 'Import Successful');
+
+    let body = `
+        <p class="mb-1">Total Records: ${total}</p>
+        <p class="mb-1">Successfully Imported: ${successful}</p>
+        <p class="mb-0">Failed Records: ${failed}</p>
+    `;
+
+    if (errors.length) {
+        body += `<hr class="my-2"><strong class="small">Why rows failed:</strong>
+            <ul class="mb-0 mt-1 ps-3 small">
+                ${errors.map(e => `<li>Row ${e.row_number}${e.email ? ' (' + escapeHtml(e.email) + ')' : ''}: ${escapeHtml(e.error_message)}</li>`).join('')}
+            </ul>`;
+        if (failed > errors.length) {
+            body += `<small class="d-block mt-2">Showing the first ${errors.length} of ${failed} errors.</small>`;
+        }
+    }
+
+    showStudentImportAlert(type, title, body, type === 'success' ? 6000 : 0);
+
+    if (successful > 0) {
+        showStudentMessage(
+            'success',
+            failed > 0
+                ? `${successful} student(s) imported, ${failed} failed. See details below.`
+                : `${successful} student(s) imported successfully.`
+        );
+    } else {
+        showStudentMessage('error', 'No students were imported. See the reasons below.');
+    }
+}
+
+    // ---------- Submit bulk student import ----------
+    function submitStudentBulkImport(event) {
+        event.preventDefault();
+
+        const file = $('#studentImportFile')[0].files[0];
+
+        if (!file) {
+            showStudentMessage('error', 'Please select an Excel file.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const button = $('#studentImportBtn');
+        button.prop('disabled', true).text('Importing...');
+
+        $.ajax({
+            url: '/api/bulk-import/students',
+            type: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Accept': 'application/json'
+            },
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+    $('#studentBulkImportForm')[0].reset();
+    renderStudentImportResult(response);
+
+    if ((response.successful_records ?? 0) > 0) {
+        loadStudents(1);
+        loadStudentCredentialBatches(true);
+    }
+},
+error: function (xhr) {
+    const r = xhr.responseJSON;
+
+    if (r && r.total_records !== undefined) {
+        $('#studentBulkImportForm')[0].reset();
+        renderStudentImportResult(r);
+        return;
+    }
+
+    const message = getStudentError(xhr, 'Unable to import students.');
+    showStudentImportAlert('danger', 'Import Failed', `<p class="mb-0">${escapeHtml(message)}</p>`, 0);
+    showStudentMessage('error', message);
+},
+            complete: function () {
+                button.prop('disabled', false).html(
+                    '<i class="bi bi-upload me-1"></i> Import Students'
+                );
+            }
+        });
+    }
+
+    // ---------- Download selected credentials ----------
+    $('#downloadStudentCredentials').on('click', function () {
+        const importId = $('#studentCredentialsBatch').val();
+
+        if (!importId) {
+            showStudentMessage('error', 'Please select an import batch.');
+            return;
+        }
+
+        downloadAuthenticatedFile(
+            `/api/bulk-import/${importId}/credentials`,
+            `students_credentials_${importId}.xlsx`
+        );
+    });
+
+    // ---------- Delete selected credentials ----------
+    $('#deleteStudentCredentials').on('click', function () {
+
+    const importId = $('#studentCredentialsBatch').val();
+
+    if (!importId) {
+        showStudentMessage('error', 'Please select an import batch.');
+        return;
+    }
+
+    pendingDeleteType = 'credentials';
+    pendingCredentialImportId = importId;
+
+    bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('deleteStudentModal')
+    ).show();
+});
+
+    // ---------- Download student import template ----------
+    $('#downloadStudentTemplate').on('click', function (event) {
+        event.preventDefault();
+
+        downloadAuthenticatedFile(
+            '/api/bulk-import/students/template',
+            'students_import_template.xlsx'
+        );
+    });
+
+    // ---------- Page initialization ----------
+    $(document).ready(function () {
+        Perm.ready.always(function () {
+            if (!Perm.can('view_students')) {
+                $('#studentTableBody').html(`
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            You do not have permission to view students.
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+
+            if (Perm.can('view_classes')) {
+                loadClasses();
+            }
+
+            loadStudents();
+        });
+
+        $('#studentBulkImportForm').on('submit', submitStudentBulkImport);
+        loadStudentCredentialBatches();
+    });
 </script>
 @endpush

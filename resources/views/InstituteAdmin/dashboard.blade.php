@@ -581,7 +581,7 @@
     function renderInstitute(institute) {
         $('#instituteName').text(institute.name || 'Your institute');
         $('#instituteEmail').text(institute.email || '—');
-        $('#instituteContact').text(institute.Contact || '—');
+        $('#instituteContact').text(institute.phone || '—');
         $('#instituteAddress').text(institute.address || '—');
 
         if (institute.logo) {

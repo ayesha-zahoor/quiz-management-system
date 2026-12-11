@@ -1,5 +1,8 @@
 {{--
+    resources/views/components/result-card.blade.php
 
+    Reusable quiz result: celebration / motivation banner + downloadable result card.
+    Fill it from JavaScript:  ResultCard.render(root, apiData, { student, institute })
 
         <x-result-card id="resultCard">
             <a class="btn btn-institute" href="...">Any page buttons go here (slot)</a>
@@ -87,7 +90,7 @@
 
     {{-- Downloads --}}
     <div class="rc-tools">
-        <button type="button" class="btn btn-institute px-4 py-2" data-rc-action="png"><i class="bi bi-image me-2"></i>Download image</button>
+        <button type="button" class="st-btn primary" data-rc-action="png"><i class="bi bi-image"></i>Download image</button>
         <button type="button" class="st-btn" data-rc-action="pdf"><i class="bi bi-file-earmark-pdf"></i>Download PDF</button>
     </div>
 

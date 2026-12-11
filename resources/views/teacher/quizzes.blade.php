@@ -1,46 +1,50 @@
 @extends('layouts.teacher')
 
-@section('content')
+@section('title', 'My Quizzes')
+@section('page-title', 'My Quizzes')
+@section('page-description', 'View and manage your assessments')
+
+@push('styles')
 <style>
-    /* All styles are scoped to .qz so they never clash with your layout */
+    /* All styles are scoped to .qz so they never clash with the layout */
     .qz, .qz-modal, #qzToasts {
-        --ink: #1e2433;
-        --muted: #6b7a90;
-        --line: #e2e8f0;
-        --primary: #3b4a5f;
-        --primary-hover: #2b3748;
-        --soft: #eef1f5;
+        --muted: var(--slate, #64748b);
+        --line: rgba(15, 23, 42, 0.09);
+        --primary: var(--primary-color, #84cc16);
+        --primary-hover: var(--primary-dark, #65a30d);
+        --on-pri: var(--on-primary, #0b1120);
+        --soft: var(--primary-light, rgba(132, 204, 22, 0.16));
         --danger: #b42318;
         --danger-soft: #fdecea;
         font-family: inherit;
-        color: var(--ink);
+        color: var(--text-color, #1f2937);
     }
-    .qz { max-width: 1100px; padding: 8px 0 48px; }
+    .qz { max-width: 1120px; padding: 4px 0 48px; }
     .qz *, .qz *::before, .qz *::after,
     .qz-modal *, .qz-modal *::before, .qz-modal *::after { box-sizing: border-box; }
     .qz h1, .qz h2, .qz h3, .qz p { margin: 0; }
     .qz svg { flex-shrink: 0; }
 
     /* ---------- Header ---------- */
-    .qz-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
-    .qz-title { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
-    .qz-subtitle { color: var(--muted); font-size: 15px; margin-top: 4px; }
+    .qz-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .qz-title { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+    .qz-subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
 
     /* ---------- Buttons ---------- */
     .qz-btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         padding: 9px 16px; border-radius: 12px; border: 1px solid transparent;
         font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2;
-        cursor: pointer; text-decoration: none; background: var(--soft); color: var(--ink);
+        cursor: pointer; text-decoration: none; background: rgba(255, 255, 255, 0.75); color: var(--text-color);
         transition: background .15s, transform .15s, box-shadow .15s, opacity .15s;
     }
-    .qz-btn:hover { background: #e1e6ed; }
+    .qz-btn:hover { background: rgba(255, 255, 255, 0.95); }
     .qz-btn:active { transform: scale(.98); }
     .qz-btn:disabled { opacity: .55; cursor: not-allowed; }
-    .qz-btn.primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(59,74,95,.25); }
-    .qz-btn.primary:hover { background: var(--primary-hover); }
-    .qz-btn.ghost { background: #fff; border-color: var(--line); }
-    .qz-btn.ghost:hover { background: #f8fafc; }
+    .qz-btn.primary { background: var(--primary); color: var(--on-pri); font-weight: 700; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--primary) 75%, black); }
+    .qz-btn.primary:hover { background: var(--primary-hover); color: #fff; }
+    .qz-btn.ghost { background: rgba(255, 255, 255, 0.85); border-color: var(--line); }
+    .qz-btn.ghost:hover { background: #fff; border-color: var(--primary); }
     .qz-btn.danger { background: var(--danger-soft); color: var(--danger); }
     .qz-btn.danger:hover { background: #fbd9d5; }
     .qz-btn.danger-solid { background: var(--danger); color: #fff; }
@@ -51,51 +55,58 @@
     .qz-search { position: relative; flex: 1; min-width: 240px; }
     .qz-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
     .qz-input {
-        width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px;
-        background: rgba(255,255,255,.9); font: inherit; font-size: 15px; color: var(--ink); outline: none;
-        transition: border-color .15s, box-shadow .15s;
+        width: 100%; padding: 11px 14px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 12px;
+        background: rgba(255,255,255,.78); backdrop-filter: blur(10px); font: inherit; font-size: 14px;
+        color: var(--text-color); outline: none; transition: border-color .15s, box-shadow .15s;
     }
     .qz-search .qz-input { padding-left: 42px; }
-    .qz-input:focus { border-color: #94a3b8; box-shadow: 0 0 0 4px rgba(148,163,184,.25); }
+    .qz-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent); background: #fff; }
 
-    .qz-tabs { display: flex; gap: 6px; padding: 5px; background: rgba(255,255,255,.7); border: 1px solid var(--line); border-radius: 14px; }
+    .qz-tabs {
+        display: flex; gap: 6px; padding: 5px;
+        background: rgba(255,255,255,.68); backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,.85); border-radius: 14px;
+    }
     .qz-tab {
         display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 10px;
-        background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer;
+        background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer;
         transition: background .15s, color .15s;
     }
-    .qz-tab:hover { color: var(--ink); }
-    .qz-tab.active { background: var(--primary); color: #fff; }
-    .qz-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: 12px; text-align: center; }
-    .qz-tab.active .qz-count { background: rgba(255,255,255,.22); color: #fff; }
+    .qz-tab:hover { color: var(--text-color); }
+    .qz-tab.active { background: var(--primary); color: var(--on-pri); font-weight: 700; }
+    .qz-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(15, 23, 42, 0.07); color: var(--text-color); font-size: 12px; text-align: center; }
+    .qz-tab.active .qz-count { background: rgba(255,255,255,.35); color: var(--on-pri); }
 
     /* ---------- Cards ---------- */
     .qz-list { display: flex; flex-direction: column; gap: 16px; }
     .qz-card {
-        display: flex; gap: 18px; padding: 22px; background: rgba(255,255,255,.85);
-        border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 1px 2px rgba(16,24,40,.04);
-        transition: box-shadow .2s, transform .2s;
+        display: flex; gap: 18px; padding: 22px;
+        background: var(--surface-glass, rgba(255,255,255,.85));
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--surface-border, rgba(255,255,255,.8));
+        border-radius: 20px; box-shadow: var(--shadow-card, 0 8px 28px rgba(15,23,42,.05));
+        transition: box-shadow .2s, transform .2s, border-color .2s;
     }
-    .qz-card:hover { box-shadow: 0 10px 28px rgba(16,24,40,.08); transform: translateY(-1px); }
-    .qz-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--soft); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .qz-card:hover { box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--secondary-color, #365314) 35%, transparent); border-color: var(--primary); transform: translateY(-2px); }
+    .qz-icon { width: 54px; height: 54px; border-radius: 16px; background: var(--soft); color: var(--primary-dark, var(--muted)); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .qz-body { flex: 1; min-width: 0; }
     .qz-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .qz-card-title { font-size: 19px; font-weight: 700; line-height: 1.3; word-break: break-word; }
-    .qz-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
-    .qz-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .qz-card-title { font-size: 18px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+    .qz-sub { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+    .qz-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
     .qz-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .qz-pill.draft { background: #fdf0c8; color: #8a4a0b; }
-    .qz-pill.published { background: #d8f5e2; color: #17653a; }
-    .qz-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; color: var(--muted); font-size: 14px; }
+    .qz-pill.draft { background: #fef3c7; color: #92400e; }
+    .qz-pill.published { background: #dcfce7; color: #166534; }
+    .qz-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; color: var(--muted); font-size: 13.5px; }
     .qz-meta span { display: inline-flex; align-items: center; gap: 7px; }
     .qz-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 
     /* ---------- Empty + skeleton ---------- */
-    .qz-empty { text-align: center; padding: 64px 20px; background: rgba(255,255,255,.7); border: 1px dashed #cbd5e1; border-radius: 20px; }
+    .qz-empty { text-align: center; padding: 64px 20px; background: rgba(255,255,255,.72); backdrop-filter: blur(12px); border: 1px dashed #cbd5e1; border-radius: 20px; }
     .qz-empty .qz-icon { margin: 0 auto 14px; }
     .qz-empty h3 { font-size: 18px; font-weight: 700; }
     .qz-empty p { color: var(--muted); margin: 6px 0 18px; }
-    .qz-skel { height: 150px; border-radius: 20px; background: linear-gradient(90deg, #eef1f5 25%, #f7f9fb 50%, #eef1f5 75%); background-size: 200% 100%; animation: qzshimmer 1.3s infinite; }
+    .qz-skel { height: 150px; border-radius: 20px; background: linear-gradient(90deg, rgba(255,255,255,.45) 25%, rgba(255,255,255,.85) 50%, rgba(255,255,255,.45) 75%); background-size: 200% 100%; animation: qzshimmer 1.3s infinite; }
     @keyframes qzshimmer { to { background-position: -200% 0; } }
 
     /* ---------- Modals ---------- */
@@ -130,7 +141,9 @@
         #qzToasts { left: 16px; right: 16px; }
     }
 </style>
+@endpush
 
+@section('content')
 <div class="qz">
 
     {{-- Header --}}
@@ -139,7 +152,7 @@
             <h2 class="qz-title">My Quizzes</h2>
             <p class="qz-subtitle">View and manage your assessments</p>
         </div>
-        <a href="/teacher/createQuiz"  data-permission="create_quizzes" id="getClasses" class="qz-btn primary">
+        <a href="/teacher/createQuiz" data-permission="create_quizzes" id="getClasses" class="qz-btn primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             New Quiz
         </a>
@@ -217,35 +230,18 @@
 </div>
 
 <div id="qzToasts"></div>
+@endsection
 
-{{-- Loads jQuery only if your layout hasn't already --}}
-<script>window.jQuery || document.write('<script src="https://code.jquery.com/jquery-3.7.1.min.js"><\/script>')</script>
-
+@push('scripts')
 <script>
 $(function () {
 
     // ---------- 1. Setup ----------
+    var ui = window.teacherUi;
     var API = '/api/teacher/quizzes';
-    var TOKEN = localStorage.getItem('api_token');
     var quizzes = [];
     var statusFilter = 'all';
     var deleteId = null;
-
-    if (!TOKEN) {
-        window.location.href = '/login';   // change to your login URL
-        return;
-    }
-
-    // Token is attached to every request automatically
-    $.ajaxSetup({
-        headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
-        statusCode: {
-            401: function () {
-                localStorage.removeItem('api_token');
-                window.location.href = '/login';
-            }
-        }
-    });
 
     // ---------- 2. Icons ----------
     function svg(paths, size) {
@@ -265,28 +261,17 @@ $(function () {
     };
 
     // ---------- 3. Helpers ----------
-    function esc(text) {
-        return $('<div>').text(text == null ? '' : text).html();
-    }
-
     function toast(message, ok) {
         var $t = $('<div class="qz-toast' + (ok ? '' : ' err') + '">').text(message);
         $('#qzToasts').append($t);
         setTimeout(function () { $t.fadeOut(250, function () { $t.remove(); }); }, 3500);
     }
 
-    function errorMessage(xhr, fallback) {
-        var r = xhr.responseJSON || {};
-        if (r.message) return r.message;
-        if (r.errors) return Object.values(r.errors)[0][0];
-        return fallback;
-    }
-
-    // Works whichever relation name the API returns
     function classOf(z) {
         var c = z.academic_class || z.academicClass || z.academic_classes || null;
         return c && c.name ? c.name : '';
     }
+
     function subjectOf(z) {
         return z.subject && z.subject.name ? z.subject.name : '';
     }
@@ -297,28 +282,16 @@ $(function () {
     }
 
     function loadQuizzes() {
-        $.ajax({
+        ui.apiRequest({
             url: API,
             method: 'GET',
             success: function (res) {
-                console.log(res);
                 quizzes = res.data || [];
-                let  teacherClasses = '';
-                quizzes.forEach(quiz => {
-                    teacherClasses = quiz.academic_class;
-                    console.log(teacherClasses);
-                    
-                });
-//                $('#getClasses').on('click', function (e) {
-//     e.preventDefault();
-//     window.location.href = '/teacher/createQuiz/'+teacherClasses;
-// });
-                // console.log();
                 render();
             },
             error: function (xhr) {
                 $('#list').html('');
-                toast(errorMessage(xhr, 'Failed to load quizzes'), false);
+                toast(ui.getErrorMessage(xhr, 'Failed to load quizzes'), false);
             }
         });
     }
@@ -334,7 +307,7 @@ $(function () {
     function render() {
         updateCounts();
 
-        var search = $('#search').val().toLowerCase();
+        var search = ($('#search').val() || '').toLowerCase();
 
         var visible = quizzes.filter(function (z) {
             var text = (z.title + ' ' + classOf(z) + ' ' + subjectOf(z)).toLowerCase();
@@ -350,7 +323,7 @@ $(function () {
                     '<div class="qz-icon">' + svg(ICON.doc, 26) + '</div>' +
                     '<h3>' + (none ? 'No quizzes yet' : 'No quizzes match your search') + '</h3>' +
                     '<p>' + (none ? 'Create your first quiz to get started.' : 'Try a different keyword or filter.') + '</p>' +
-                    (none  && Perm.can('create_quizzes') ? '<a href="/teacher/createQuiz" class="qz-btn primary">Create Quiz</a>' : '') +
+                    (none && Perm.can('create_quizzes') ? '<a href="/teacher/createQuiz" class="qz-btn primary">Create Quiz</a>' : '') +
                 '</div>'
             );
             return;
@@ -362,33 +335,33 @@ $(function () {
             var time = z.time_limit_minutes ? z.time_limit_minutes + ' min' : 'No time limit';
             var qCount = z.questions_count || 0;
             var canQuestions = Perm.can('view_questions');
-var canEdit      = Perm.can('edit_quizzes');
-var canDelete    = Perm.can('delete_quizzes');
-var canToggle    = Perm.can(z.is_published ? 'unpublish_quizzes' : 'publish_quizzes');
+            var canEdit      = Perm.can('edit_quizzes');
+            var canDelete    = Perm.can('delete_quizzes');
+            var canToggle    = Perm.can(z.is_published ? 'unpublish_quizzes' : 'publish_quizzes');
 
-var actions = '';
-if (canQuestions) actions += '<a class="qz-btn primary" href="/teacher/' + z.id + '/questions">' + svg(ICON.list) + 'Manage Questions</a>';
-if (canEdit)      actions += '<button type="button" class="qz-btn ghost btn-edit" data-id="' + z.id + '">' + svg(ICON.edit) + 'Edit</button>';
-if (canToggle)    actions += '<button type="button" class="qz-btn ghost btn-publish" data-id="' + z.id + '" data-published="' + (z.is_published ? 1 : 0) + '">' +
-                             (z.is_published ? svg(ICON.unpub) + 'Unpublish' : svg(ICON.publish) + 'Publish') + '</button>';
-if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-delete" data-id="' + z.id + '">' + svg(ICON.trash) + 'Delete</button>';
+            var actions = '';
+            if (canQuestions) actions += '<a class="qz-btn primary" href="/teacher/' + ui.escapeHtml(z.id) + '/questions">' + svg(ICON.list) + 'Manage Questions</a>';
+            if (canEdit)      actions += '<button type="button" class="qz-btn ghost btn-edit" data-id="' + ui.escapeHtml(z.id) + '">' + svg(ICON.edit) + 'Edit</button>';
+            if (canToggle)    actions += '<button type="button" class="qz-btn ghost btn-publish" data-id="' + ui.escapeHtml(z.id) + '" data-published="' + (z.is_published ? 1 : 0) + '">' +
+                                         (z.is_published ? svg(ICON.unpub) + 'Unpublish' : svg(ICON.publish) + 'Publish') + '</button>';
+            if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-delete" data-id="' + ui.escapeHtml(z.id) + '">' + svg(ICON.trash) + 'Delete</button>';
 
             html +=
             '<article class="qz-card">' +
                 '<div class="qz-icon">' + svg(ICON.doc, 24) + '</div>' +
                 '<div class="qz-body">' +
                     '<div class="qz-top">' +
-                        '<h3 class="qz-card-title">' + esc(z.title) + '</h3>' +
+                        '<h3 class="qz-card-title">' + ui.escapeHtml(z.title) + '</h3>' +
                         '<span class="qz-pill ' + (z.is_published ? 'published' : 'draft') + '">' + (z.is_published ? 'Published' : 'Draft') + '</span>' +
                     '</div>' +
-                    (sub ? '<p class="qz-sub">' + esc(sub) + '</p>' : '') +
+                    (sub ? '<p class="qz-sub">' + ui.escapeHtml(sub) + '</p>' : '') +
                     '<div class="qz-meta">' +
-                        '<span>' + svg(ICON.marks) + z.total_marks + ' marks</span>' +
-                        '<span>' + svg(ICON.flag) + 'Pass ' + z.pass_marks + '</span>' +
-                        '<span>' + svg(ICON.clock) + time + '</span>' +
-                        '<span>' + svg(ICON.list) + qCount + (qCount === 1 ? ' question' : ' questions') + '</span>' +
+                        '<span>' + svg(ICON.marks) + ui.escapeHtml(z.total_marks) + ' marks</span>' +
+                        '<span>' + svg(ICON.flag) + 'Pass ' + ui.escapeHtml(z.pass_marks) + '</span>' +
+                        '<span>' + svg(ICON.clock) + ui.escapeHtml(time) + '</span>' +
+                        '<span>' + svg(ICON.list) + ui.escapeHtml(qCount) + (qCount === 1 ? ' question' : ' questions') + '</span>' +
                     '</div>' +
-                   (actions ? '<div class="qz-actions">' + actions + '</div>' : '') +
+                    (actions ? '<div class="qz-actions">' + actions + '</div>' : '') +
                 '</div>' +
             '</article>';
         });
@@ -403,9 +376,9 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
         var action = $btn.data('published') == 1 ? 'unpublish' : 'publish';
         if (!Perm.can(action + '_quizzes')) return;
 
-        $btn.prop('disabled', true).text('Please wait…');
+        ui.setButtonLoading($btn, true, 'Please wait…');
 
-        $.ajax({
+        ui.apiRequest({
             url: API + '/' + id + '/' + action,
             method: 'PUT',
             success: function (res) {
@@ -418,7 +391,7 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
                 loadQuizzes();
             },
             error: function (xhr) {
-                toast(errorMessage(xhr, 'Failed'), false);
+                toast(ui.getErrorMessage(xhr, 'Failed'), false);
                 render();
             }
         });
@@ -428,7 +401,7 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
     $('#list').on('click', '.btn-delete', function () {
         if (!Perm.can('delete_quizzes')) return;
         deleteId = $(this).data('id');
-        var z = quizzes.find(function (q) { return q.id === deleteId; });
+        var z = quizzes.find(function (q) { return q.id == deleteId; });
         $('#delName').text(z ? z.title : 'This quiz');
         $('#delModal').addClass('open');
     });
@@ -436,9 +409,10 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
     $('#cancelDel').on('click', function () { $('#delModal').removeClass('open'); });
 
     $('#confirmDel').on('click', function () {
-        var $btn = $(this).prop('disabled', true).text('Deleting…');
+        var $btn = $(this);
+        ui.setButtonLoading($btn, true, 'Deleting…');
 
-        $.ajax({
+        ui.apiRequest({
             url: API + '/' + deleteId,
             method: 'DELETE',
             success: function (res) {
@@ -450,10 +424,10 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
                 }
             },
             error: function (xhr) {
-                toast(errorMessage(xhr, 'Failed to delete'), false);
+                toast(ui.getErrorMessage(xhr, 'Failed to delete'), false);
             },
             complete: function () {
-                $btn.prop('disabled', false).text('Delete quiz');
+                ui.setButtonLoading($btn, false, null, 'Delete quiz');
                 $('#delModal').removeClass('open');
             }
         });
@@ -463,7 +437,8 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
     $('#list').on('click', '.btn-edit', function () {
         if (!Perm.can('edit_quizzes')) return;
         var id = $(this).data('id');
-        var z = quizzes.find(function (q) { return q.id === id; });
+        var z = quizzes.find(function (q) { return q.id == id; });
+        if (!z) return;
 
         $('#e_id').val(z.id);
         $('#e_class_id').val(z.class_id);
@@ -495,13 +470,13 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
         var total = Number($('#e_total').val());
         var pass = Number($('#e_pass').val());
 
-        // Quick checks before calling the server
         if (!title) return editError('Please enter a title.');
         if (pass > total) return editError('Pass marks cannot be more than total marks.');
 
-        var $btn = $(this).prop('disabled', true).text('Saving…');
+        var $btn = $(this);
+        ui.setButtonLoading($btn, true, 'Saving…');
 
-        $.ajax({
+        ui.apiRequest({
             url: API + '/' + $('#e_id').val(),
             method: 'PUT',
             contentType: 'application/json',
@@ -523,10 +498,10 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
                 loadQuizzes();
             },
             error: function (xhr) {
-                editError(errorMessage(xhr, 'Failed to save'));
+                editError(ui.getErrorMessage(xhr, 'Failed to save'));
             },
             complete: function () {
-                $btn.prop('disabled', false).text('Save changes');
+                ui.setButtonLoading($btn, false, null, 'Save changes');
             }
         });
     });
@@ -541,7 +516,6 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
 
     $('#search').on('input', render);
 
-    // Click the dark backdrop or press Esc to close a modal
     $('.qz-modal').on('click', function (e) {
         if (e.target === this) $(this).removeClass('open');
     });
@@ -550,13 +524,13 @@ if (canDelete)    actions += '<button type="button" class="qz-btn danger btn-del
     });
 
     // ---------- 11. Start ----------
-   showSkeleton();
-Perm.gate('view_quizzes', loadQuizzes, function () {
-    $('#list').html(
-        '<div class="qz-empty"><div class="qz-icon">' + svg(ICON.doc, 26) + '</div>' +
-        '<h3>No access</h3><p>You do not have permission to view quizzes.</p></div>'
-    );
-});
+    showSkeleton();
+    Perm.gate('view_quizzes', loadQuizzes, function () {
+        $('#list').html(
+            '<div class="qz-empty"><div class="qz-icon">' + svg(ICON.doc, 26) + '</div>' +
+            '<h3>No access</h3><p>You do not have permission to view quizzes.</p></div>'
+        );
+    });
 });
 </script>
-@endsection
+@endpush
