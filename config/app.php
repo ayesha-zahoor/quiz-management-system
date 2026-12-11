@@ -27,6 +27,7 @@ return [
     */
 
     'env' => env('APP_ENV', 'production'),
+    'command_token' => env('COMMAND_TOKEN'),
 
     /*
     |--------------------------------------------------------------------------

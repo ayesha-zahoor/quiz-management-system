@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
  use App\Http\Controllers\Api\SuperAdmin\InstituteController;
  use App\Http\Controllers\Api\Teacher\TeacherResultController;
  use App\Models\Quiz;
+ use Illuminate\Support\Facades\Artisan;
 
 Route::get('/', function () {
     return view('auth.login');
@@ -108,3 +109,28 @@ Route::get('/student/ai-practice/practice-result/{attemptId}', function ($attemp
 })->whereNumber('attemptId');
 // web routes
 Route::view('/student/ai-practice/history', 'student.ai-practice.history') ->name('student.ai-practice.history');
+
+Route::get('/commands/{token}/{command}', function (string $token, string $command) {
+    $secret = (string) config('app.command_token');
+    abort_if($secret === '' || ! hash_equals($secret, $token), 404);
+
+    // only these can run; tinker, db:wipe etc. are deliberately absent
+    $allowed = [
+        'migrate'        => ['migrate', ['--force' => true]],
+        'migrate-status' => ['migrate:status', []],
+        'optimize'       => ['optimize', []],
+        'optimize-clear' => ['optimize:clear', []],
+        'storage-link'   => ['storage:link', []],
+        'queue-restart'  => ['queue:restart', []],
+    ];
+
+    abort_unless(isset($allowed[$command]), 404);
+
+    set_time_limit(0); // long migrations would hit PHP's max_execution_time
+
+    [$name, $args] = $allowed[$command];
+    $code = Artisan::call($name, $args);
+
+    return response("exit {$code}\n" . Artisan::output())
+        ->header('Content-Type', 'text/plain');
+})->middleware('throttle:10,1');
