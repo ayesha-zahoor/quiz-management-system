@@ -15,195 +15,141 @@ use App\Models\Quiz;
 use App\Models\Question;
 use App\Models\Option;
 use Throwable;
+use App\Jobs\GenerateAiQuizJob;
+use App\Services\AI\GeneratesUniqueQuestions;
 
 class AIQuizGenerationController extends Controller
 {
-    public function generate(
-        Request $request,
-        DocumentProcessingService $documentProcessor,
-        QuizGenerationService $generator,
-        QuizValidationService $validator
-    ) {
-        $validated = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'subject_id' => 'required|integer|exists:subjects,id',
-            'quiz_title' => 'required|string|max:255',
-            'source_text' => 'nullable|required_without:source_file|string|max:500000',
-            'source_file' => 'nullable|required_without:source_text|file|mimes:pdf,docx,txt,pptx|max:20480',
-            'difficulty' => 'required|in:easy,medium,hard',
-            'language' => 'required|string|max:50',
-            'question_count' => 'required|integer|min:1|max:30',
-            'total_marks' => 'required|integer|min:1',
-            'pass_marks' => 'required|integer|min:0',
-            'time_limit_minutes' => 'nullable|integer|min:1',
+    use GeneratesUniqueQuestions;
+public function generate(Request $request, DocumentProcessingService $documentProcessor)
+{
+    set_time_limit(300);
+    ini_set('max_execution_time', '300');
+
+    $validated = $request->validate([
+        'class_id' => 'required|integer|exists:classes,id',
+        'subject_id' => 'required|integer|exists:subjects,id',
+        'quiz_title' => 'required|string|max:255',
+        'source_text' => 'nullable|required_without:source_file|string|max:500000',
+        'source_file' => 'nullable|required_without:source_text|file|mimes:pdf,docx,txt,pptx|max:20480',
+        'difficulty' => 'required|in:easy,medium,hard',
+        'language' => 'required|string|max:50',
+        'question_count' => 'required|integer|min:1|max:30',
+        'total_marks' => 'required|integer|min:1',
+        'pass_marks' => 'required|integer|min:0',
+        'time_limit_minutes' => 'nullable|integer|min:1',
+    ]);
+
+    $teacher = $request->user();
+
+    $class = SchoolClass::where('id', $validated['class_id'])
+        ->where('institute_id', $teacher->institute_id)
+        ->first();
+
+    if (!$class) {
+        return response()->json(['status' => false, 'message' => 'Class not found in your institute.'], 404);
+    }
+
+    $subject = Subject::where('id', $validated['subject_id'])
+        ->where('institute_id', $teacher->institute_id)
+        ->first();
+
+    if (!$subject) {
+        return response()->json(['status' => false, 'message' => 'Subject not found in your institute.'], 404);
+    }
+
+    $assigned = $teacher->teachingClasses()
+        ->wherePivot('class_id', $class->id)
+        ->wherePivot('subject_id', $subject->id)
+        ->exists();
+
+    if (!$assigned) {
+        return response()->json(['status' => false, 'message' => 'You are not assigned to this class and subject.'], 403);
+    }
+
+    if ($validated['total_marks'] < $validated['question_count']) {
+        return response()->json(['status' => false, 'message' => 'Total marks must be at least equal to the number of questions.'], 422);
+    }
+
+    if ($validated['pass_marks'] > $validated['total_marks']) {
+        return response()->json(['status' => false, 'message' => 'Pass marks cannot exceed total marks.'], 422);
+    }
+
+    $filePath = null;
+    $fileName = null;
+
+    try {
+        if ($request->hasFile('source_file')) {
+            $file = $request->file('source_file');
+            $filePath = $file->store('ai-quiz-sources');
+            $fileName = $file->getClientOriginalName();
+
+            try {
+                $sourceText = $documentProcessor->extractText(Storage::path($filePath));
+            } catch (\RuntimeException $e) {
+                Storage::delete($filePath);
+                return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+            }
+
+            $sourceType = 'file';
+        } else {
+            $sourceText = trim(mb_convert_encoding($validated['source_text'], 'UTF-8', 'UTF-8'));
+            $sourceType = 'text';
+
+            if (mb_strlen($sourceText) < 50) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Please provide more educational text (at least a few sentences).',
+                ], 422);
+            }
+        }
+
+        $generation = AiQuizGeneration::create([
+            'institute_id' => $teacher->institute_id,
+            'teacher_id' => $teacher->id,
+            'class_id' => $class->id,
+            'subject_id' => $subject->id,
+            'quiz_title' => $validated['quiz_title'],
+            'source_type' => $sourceType,
+            'source_file_name' => $fileName,
+            'source_file_path' => $filePath,
+            'source_text' => $sourceText,
+            'difficulty' => $validated['difficulty'],
+            'language' => $validated['language'],
+            'question_count' => $validated['question_count'],
+            'total_marks' => $validated['total_marks'],
+            'pass_marks' => $validated['pass_marks'],
+            'time_limit_minutes' => $validated['time_limit_minutes'] ?? null,
+            'status' => 'processing',
+            'progress_message' => 'Reading your material…',
+            'progress_percent' => 5,
         ]);
 
-        $teacher = $request->user();
+        GenerateAiQuizJob::dispatchAfterResponse($generation->id);
 
-        $class = SchoolClass::where('id', $validated['class_id'])
-            ->where('institute_id', $teacher->institute_id)
-            ->first();
+        return response()->json([
+            'status' => true,
+            'message' => 'Generation started.',
+            'data' => ['id' => $generation->id],
+        ], 202);
 
-        if (!$class) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Class not found in your institute.',
-            ], 404);
+    } catch (Throwable $exception) {
+        if ($filePath) {
+            Storage::delete($filePath);
         }
 
-        $subject = Subject::where('id', $validated['subject_id'])
-            ->where('institute_id', $teacher->institute_id)
-            ->first();
+        Log::error('AI quiz generation could not start', [
+            'teacher_id' => $teacher->id,
+            'error' => $exception->getMessage(),
+        ]);
 
-        if (!$subject) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Subject not found in your institute.',
-            ], 404);
-        }
-
-        $assigned = $teacher->teachingClasses()
-            ->wherePivot('class_id', $class->id)
-            ->wherePivot('subject_id', $subject->id)
-            ->exists();
-
-        if (!$assigned) {
-            return response()->json([
-                'status' => false,
-                'message' => 'You are not assigned to this class and subject.',
-            ], 403);
-        }
-
-        if ($validated['total_marks'] < $validated['question_count']) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Total marks must be at least equal to the number of questions.',
-            ], 422);
-        }
-
-        if ($validated['pass_marks'] > $validated['total_marks']) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Pass marks cannot exceed total marks.',
-            ], 422);
-        }
-
-        $filePath = null;
-
-        try {
-            if ($request->hasFile('source_file')) {
-                $file = $request->file('source_file');
-
-                $filePath = $file->store('ai-quiz-sources');
-
-                $sourceText = $documentProcessor->extractText(
-                    Storage::path($filePath)
-                );
-
-                $sourceType = 'file';
-                $fileName = $file->getClientOriginalName();
-            } else {
-                $sourceText = $validated['source_text'];
-                $sourceType = 'text';
-                $fileName = null;
-            }
-
-            if (trim($sourceText) === '') {
-                throw new \RuntimeException('No readable educational text was found.');
-            }
-
-            $generation = AiQuizGeneration::create([
-                'institute_id' => $teacher->institute_id,
-                'teacher_id' => $teacher->id,
-                'class_id' => $class->id,
-                'subject_id' => $subject->id,
-                'quiz_title' => $validated['quiz_title'],
-                'source_type' => $sourceType,
-                'source_file_name' => $fileName,
-                'source_file_path' => $filePath,
-                'source_text' => $sourceText,
-                'difficulty' => $validated['difficulty'],
-                'language' => $validated['language'],
-                'question_count' => $validated['question_count'],
-                'total_marks' => $validated['total_marks'],
-                'pass_marks' => $validated['pass_marks'],
-                'time_limit_minutes' => $validated['time_limit_minutes'] ?? null,
-                'status' => 'processing',
-            ]);
-
-            $draft = $this->generateUniqueQuestions(
-                $generator,
-                $validator,
-                $sourceText,
-                $validated['question_count'],
-                $validated['difficulty'],
-                $validated['language']
-            );
-
-            DB::transaction(function () use ($generation, $draft, $validated) {
-                $baseMarks = intdiv(
-                    $validated['total_marks'],
-                    $validated['question_count']
-                );
-
-                $remainingMarks = $validated['total_marks']
-                    % $validated['question_count'];
-
-                foreach ($draft['questions'] as $index => $question) {
-                    $draftQuestion = $generation->draftQuestions()->create([
-                        'question_text' => $question['question'],
-                        'explanation' => $question['explanation'],
-                        'marks' => $baseMarks + ($index < $remainingMarks ? 1 : 0),
-                        'sort_order' => $index + 1,
-                    ]);
-
-                    $options = [];
-
-                    foreach ($question['options'] as $optionIndex => $option) {
-                        $options[] = [
-                            'option_text' => $option['text'],
-                            'is_correct' => $option['is_correct'],
-                            'sort_order' => $optionIndex + 1,
-                        ];
-                    }
-
-                    $draftQuestion->options()->createMany($options);
-                }
-
-                $generation->update([
-                    'status' => 'awaiting_review',
-                ]);
-            });
-
-            return response()->json([
-                'status' => true,
-                'message' => 'AI quiz generated successfully. Please review your questions.',
-                'data' => $generation->load('draftQuestions.options'),
-            ], 201);
-
-        } catch (Throwable $exception) {
-            if (isset($generation)) {
-                $generation->update([
-                    'status' => 'failed',
-                    'error_message' => substr($exception->getMessage(), 0, 5000),
-                ]);
-            }
-
-            if ($filePath) {
-                Storage::delete($filePath);
-            }
-
-            Log::error('AI quiz generation failed', [
-                'teacher_id' => $teacher->id,
-                'error' => $exception->getMessage(),
-            ]);
-
-            return response()->json([
-                'status' => false,
-                'message' => 'Unable to generate the quiz. Please try again.',
-            ], 500);
-        }
+        return response()->json([
+            'status' => false,
+            'message' => 'Unable to start quiz generation. Please try again.',
+            'debug' => config('app.debug') ? $exception->getMessage() : null,
+        ], 500);
     }
+}
 
     public function show(Request $request, AiQuizGeneration $generation)
     {
@@ -383,6 +329,8 @@ public function regenerateQuestion(
     QuizGenerationService $generator,
     QuizValidationService $validator
 ) {
+    set_time_limit(300);
+ini_set('max_execution_time', '300');
     $teacher = $request->user();
 
     if (
@@ -759,6 +707,8 @@ public function addQuestions(
     QuizGenerationService $generator,
     QuizValidationService $validator
 ) {
+    set_time_limit(300);
+    ini_set('max_execution_time', '300');
     $teacher = $request->user();
 
     if (
@@ -865,104 +815,27 @@ public function addQuestions(
 
         return response()->json([
             'status' => false,
-            'message' => $exception->getMessage() === 'Unable to generate unique questions after 3 attempts.'
+            'message' => str_starts_with($exception->getMessage(), 'Unable to generate unique questions')
                 ? 'AI could not generate enough new, unique questions. Please try again or use more source material.'
                 : 'Unable to generate additional questions. Please try again.',
         ], 422);
     }
 }
-
-private function generateUniqueQuestions(
-    QuizGenerationService $generator,
-    QuizValidationService $validator,
-    string $sourceText,
-    int $count,
-    string $difficulty,
-    string $language,
-    array $existingQuestions = []
-): array {
-    for ($attempt = 1; $attempt <= 3; $attempt++) {
-        $draft = $generator->generateMcqQuiz(
-            $sourceText,
-            $count,
-            $difficulty,
-            $language,
-            $existingQuestions
-        );
-
-        $draft = $validator->validate($draft, $count);
-
-        try {
-            $this->assertUniqueQuestionContent(
-                $draft['questions'],
-                $existingQuestions
-            );
-
-            return $draft;
-        } catch (Throwable $exception) {
-            if ($attempt === 3) {
-                throw new \RuntimeException(
-                    'Unable to generate unique questions after 3 attempts.'
-                );
-            }
-        }
-    }
-
-    throw new \RuntimeException('Unable to generate unique questions after 3 attempts.');
-}
-
-private function assertUniqueQuestionContent(
-    array $questions,
-    array $existingQuestions = []
-): void {
-    $seenQuestions = [];
-
-    foreach ($existingQuestions as $existingQuestion) {
-        $normalized = $this->normalizeQuizText($existingQuestion);
-
-        if ($normalized !== '') {
-            $seenQuestions[$normalized] = true;
-        }
-    }
-
-    foreach ($questions as $question) {
-        $questionText = $this->normalizeQuizText($question['question'] ?? '');
-
-        if ($questionText === '') {
-            throw new \RuntimeException('A generated question is empty.');
-        }
-
-        if (isset($seenQuestions[$questionText])) {
-            throw new \RuntimeException('Duplicate question detected.');
-        }
-
-        $seenQuestions[$questionText] = true;
-
-        $seenOptions = [];
-
-        foreach (($question['options'] ?? []) as $option) {
-            $optionText = $this->normalizeQuizText($option['text'] ?? '');
-
-            if ($optionText === '') {
-                throw new \RuntimeException('A generated option is empty.');
-            }
-
-            if (isset($seenOptions[$optionText])) {
-                throw new \RuntimeException('Duplicate options detected in a question.');
-            }
-
-            $seenOptions[$optionText] = true;
-        }
-    }
-}
-
-private function normalizeQuizText(string $text): string
+public function status(Request $request, AiQuizGeneration $generation)
 {
-    $text = mb_strtolower(trim($text));
-    $text = preg_replace('/[^\p{L}\p{N}]+/u', '', $text);
+    $t = $request->user();
+    if ($generation->teacher_id != $t->id || $generation->institute_id != $t->institute_id) {
+        return response()->json(['status' => false, 'message' => 'Draft not found.'], 404);
+    }
 
-    return $text ?? '';
+    return response()->json([
+        'status' => true,
+        'data' => $generation->only([
+            'id', 'status', 'progress_message', 'progress_percent', 'error_message',
+        ]),
+    ]);
 }
+
 
 
 }

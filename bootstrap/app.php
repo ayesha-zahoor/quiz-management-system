@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
           'teacher' => \App\Http\Middleware\TeacherMiddleware::class,
            'student' => \App\Http\Middleware\StudentMiddleware::class,
         'permission' => \App\Http\Middleware\CheckPermission::class,
+        'institute.active' => \App\Http\Middleware\EnsureInstituteActive::class,
 
            
     ]);

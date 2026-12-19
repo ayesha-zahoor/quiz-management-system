@@ -1,57 +1,57 @@
 <?php
 namespace App\Services\AI;
 
-use RuntimeException;
+use Illuminate\Support\Facades\Log;
 
 class QuizGenerationService
 {
-    public function __construct(
-        private GeminiService $gemini
-    ) {
-    }
+    public function __construct(private GeminiService $gemini) {}
 
     public function generateMcqQuiz(
         string $sourceText,
         int $questionCount = 5,
         string $difficulty = 'easy',
         string $language = 'English',
-        array $existingQuestions = []
+        array $existingQuestions = [],
+        ?callable $progress = null
     ): array {
-        $questions = $this->generateQuestions(
-            $sourceText,
-            $questionCount,
-            $difficulty,
-            $language,
-            $existingQuestions
+        // Let Gemini retries ("AI is busy, waiting 15s…") show up on the loading screen
+        $this->gemini->onWait = $progress ? fn ($m) => $progress($m) : null;
+
+        $draft = $this->generateQuestions(
+            $sourceText, $questionCount, $difficulty, $language, $existingQuestions
         );
 
-        $review = $this->reviewSemanticDuplicates($questions);
+        if (config('services.gemini.semantic_review')) {
+            try {
+                if ($progress) {
+                    $progress('Checking for repeated or overlapping questions…');
+                }
 
-        if (!empty($review['duplicates'])) {
-            $excludedQuestions = array_merge(
-                $existingQuestions,
-                array_column($questions, 'question')
-            );
+                $review = $this->reviewSemanticDuplicates($draft['questions'] ?? []);
 
-            $questions = $this->generateQuestions(
-                $sourceText,
-                $questionCount,
-                $difficulty,
-                $language,
-                $excludedQuestions,
-                $review['duplicates']
-            );
+                if (!empty($review['duplicates'])) {
+                    if ($progress) {
+                        $progress('Some questions overlap, so rewriting them…');
+                    }
 
-            $review = $this->reviewSemanticDuplicates($questions);
+                    $excluded = array_merge(
+                        $existingQuestions,
+                        array_column($draft['questions'] ?? [], 'question')
+                    );
 
-            if (!empty($review['duplicates'])) {
-                throw new RuntimeException(
-                    'AI generated questions still contain conceptually repeated questions. Please try again.'
-                );
+                    $draft = $this->generateQuestions(
+                        $sourceText, $questionCount, $difficulty, $language,
+                        $excluded, $review['duplicates']
+                    );
+                }
+            } catch (\Throwable $e) {
+                // Optional step: never fail the whole quiz because of it
+                Log::warning('Semantic review skipped', ['error' => $e->getMessage()]);
             }
         }
 
-        return $questions;
+        return $draft;
     }
 
     private function generateQuestions(
@@ -64,17 +64,11 @@ class QuizGenerationService
     ): array {
         $existingQuestionsText = empty($existingQuestions)
             ? 'No existing questions.'
-            : json_encode(
-                array_values($existingQuestions),
-                JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
-            );
+            : json_encode(array_values($existingQuestions), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
         $feedbackText = empty($duplicateFeedback)
             ? 'No previous duplication feedback.'
-            : json_encode(
-                $duplicateFeedback,
-                JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
-            );
+            : json_encode($duplicateFeedback, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
         $prompt = "
 You are an educational quiz generator.
@@ -105,10 +99,13 @@ Rules:
 12. Do not repeat an option with different capitalization, spacing, or punctuation.
 13. Exactly one option must be correct.
 14. All options must be relevant to the question.
-15. Include a correct answer and a short explanation.
+15. Include a correct answer and a short explanation (maximum 2 sentences).
 16. Give each question 1 mark.
 17. Do not add introductory text or Markdown.
 18. Return valid JSON only.
+19. Write every question, option and explanation in {$language}, even if the source material is in another language. Keep the JSON keys and the true/false values in English.
+20. \"is_correct\" must be a JSON boolean (true or false), never a string.
+21. If the language is Urdu, write natural, grammatically correct Urdu. Do NOT add English words or translations in brackets. Each question must be one complete, simple sentence, and each option must be short.
 
 Return exactly this JSON structure:
 
@@ -117,22 +114,10 @@ Return exactly this JSON structure:
         {
             \"question\": \"Question text\",
             \"options\": [
-                {
-                    \"text\": \"Option A\",
-                    \"is_correct\": false
-                },
-                {
-                    \"text\": \"Option B\",
-                    \"is_correct\": true
-                },
-                {
-                    \"text\": \"Option C\",
-                    \"is_correct\": false
-                },
-                {
-                    \"text\": \"Option D\",
-                    \"is_correct\": false
-                }
+                { \"text\": \"Option A\", \"is_correct\": false },
+                { \"text\": \"Option B\", \"is_correct\": true },
+                { \"text\": \"Option C\", \"is_correct\": false },
+                { \"text\": \"Option D\", \"is_correct\": false }
             ],
             \"correct_answer\": \"Option B\",
             \"explanation\": \"Explanation of the correct answer.\",
@@ -150,10 +135,7 @@ Educational source material:
 
     private function reviewSemanticDuplicates(array $questions): array
     {
-        $questionsText = json_encode(
-            $questions,
-            JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
-        );
+        $questionsText = json_encode($questions, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
         $prompt = "
 You are an educational assessment quality reviewer.
@@ -176,29 +158,19 @@ Return valid JSON only in exactly this format:
 
 {
     \"duplicates\": [
-        {
-            \"question_numbers\": [1, 3],
-            \"reason\": \"Both questions test the same underlying concept.\"
-        }
+        { \"question_numbers\": [1, 3], \"reason\": \"Both questions test the same underlying concept.\" }
     ]
 }
 
 If no semantic duplicates exist, return:
 
-{
-    \"duplicates\": []
-}
+{ \"duplicates\": [] }
 ";
 
         $review = $this->gemini->generateJson($prompt);
 
-        if (
-            !isset($review['duplicates']) ||
-            !is_array($review['duplicates'])
-        ) {
-            throw new RuntimeException(
-                'AI semantic review returned an invalid response.'
-            );
+        if (!isset($review['duplicates']) || !is_array($review['duplicates'])) {
+            throw new \RuntimeException('AI semantic review returned an invalid response.');
         }
 
         return $review;

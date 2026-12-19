@@ -442,6 +442,8 @@ function showAlert(message, type = 'danger') {
                         <textarea
                             class="form-control question-text"
                             rows="2"
+                            dir="${textDir}"
+
                         >${escapeHtml(question.question_text)}</textarea>
                     </div>
 
@@ -559,7 +561,7 @@ function showAlert(message, type = 'danger') {
             button.prop('disabled', true).html(
                 '<span class="spinner-border spinner-border-sm me-1"></span> Generating...'
             );
-
+          const oldIds = currentGeneration.draft_questions.map(q => q.id);
             $.ajax({
                 url: `${apiUrl}/add-questions`,
                 method: 'POST',

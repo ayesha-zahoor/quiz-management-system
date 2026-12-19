@@ -25,8 +25,10 @@ class AiQuizGeneration extends Model
         'status',
         'error_message',
         'generated_quiz_id',
+        'progress_message',
+        'progress_percent',
     ];
-
+     protected $hidden = ['source_text'];
     protected function casts(): array
     {
         return [

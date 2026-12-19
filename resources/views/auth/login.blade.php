@@ -481,6 +481,11 @@
         }
 
     }
+    .login-alert.warning {
+    border-color: #FDE68A;
+    background: #FFFBEB;
+    color: #92400E;
+}
 
 </style>
 
@@ -632,13 +637,13 @@
     }
 
 
-    function showLoginAlert(message) {
+   function showLoginAlert(message, type) {
+    loginAlert.classList.toggle('warning', type === 'warning');
 
-        loginAlertMessage.textContent = message;
+    loginAlertMessage.textContent = message;
 
-        loginAlert.classList.add('show');
-
-    }
+    loginAlert.classList.add('show');
+}
 
 
     function hideLoginAlert() {
@@ -704,6 +709,7 @@
     // localStorage.setItem('api_token', response.token);
 
     localStorage.setItem('api_token', response.token);
+    
     localStorage.setItem('is_system_admin', response.is_system_admin ? '1' : '0');
     localStorage.setItem('permissions', JSON.stringify(response.permissions || []));
 
@@ -723,7 +729,16 @@
 
 },error: function (xhr) {
     setLoginLoading(false);
-    showLoginAlert(xhr.responseJSON?.errors?.email?.[0] || xhr.responseJSON?.message || 'Login failed.');
+
+    const data = xhr.responseJSON || {};
+
+    // Institute suspended or expired: show as an amber notice, not a red error
+    if (data.code === 'institute_inactive') {
+        showLoginAlert(data.message, 'warning');
+        return;
+    }
+
+    showLoginAlert(data.errors?.email?.[0] || data.message || 'Login failed.');
 }
         });
 
@@ -786,6 +801,15 @@
 
        window.location.href = '/forgot-password';
     });
+    // Message left by the "institute inactive" redirect from another page
+(function () {
+    const notice = sessionStorage.getItem('login_notice');
+
+    if (notice) {
+        sessionStorage.removeItem('login_notice');
+        showLoginAlert(notice, 'warning');
+    }
+})();
 
 </script>
 

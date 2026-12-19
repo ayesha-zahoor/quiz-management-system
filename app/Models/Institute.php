@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Carbon\Carbon;
 
 class Institute extends Model
 {
@@ -30,4 +31,31 @@ class Institute extends Model
     {
         return $this->hasMany(AcademicClass::class);
     }
+
+protected $appends = ['effective_status'];
+
+public function getEffectiveStatusAttribute(): string
+{
+    if ($this->status === 'suspended') {
+        return 'suspended';
+    }
+
+    if ($this->license_expires_at
+        && Carbon::parse($this->license_expires_at)->endOfDay()->isPast()) {
+        return 'expired';
+    }
+
+    return $this->status === 'expired' ? 'expired' : 'active';
+}
+public function isActive(): bool
+{
+    return $this->effective_status === 'active';
+}
+
+public function inactiveMessage(): string
+{
+    return $this->effective_status === 'suspended'
+        ? 'Your institute has been suspended. Please contact your platform support team.'
+        : 'Your institute\'s license has expired. Please contact platform support team to renew it.';
+}
 }

@@ -12,7 +12,13 @@
    ===================================================================== */
 (function () {
     'use strict';
-
+$(document).ajaxError(function (event, xhr) {
+    if (xhr.status === 403 && xhr.responseJSON && xhr.responseJSON.code === 'institute_inactive') {
+        localStorage.removeItem('api_token');
+        sessionStorage.setItem('login_notice', xhr.responseJSON.message);
+        window.location.href = '/login';
+    }
+});
     const TOKEN_KEYS = ['api_token', 'token', 'auth_token', 'access_token'];
     const LOGIN_URL = '/';
     const BOOT_ENDPOINT = '/api/student/quizzes';   // returns { data: { student, institute, configuration, quizzes } }

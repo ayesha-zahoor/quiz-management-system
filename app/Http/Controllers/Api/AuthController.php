@@ -38,6 +38,17 @@ class AuthController extends Controller
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
+        $user->loadMissing('institute');
+
+if ($user->institute_id && (!$user->institute || !$user->institute->isActive())) {
+    return response()->json([
+        'status'  => false,
+        'code'    => 'institute_inactive',
+        'message' => $user->institute
+            ? $user->institute->inactiveMessage()
+            : 'Your institute is no longer active.',
+    ], 403);
+}
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([

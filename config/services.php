@@ -34,9 +34,12 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-    'gemini' => [
-    'api_key' => env('GEMINI_API_KEY'),
-    'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+   'gemini' => [
+    'api_key'           => env('GEMINI_API_KEY'),
+    'model'             => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+    'max_output_tokens' => env('GEMINI_MAX_OUTPUT_TOKENS', 16384),
+    'thinking_level'    => env('GEMINI_THINKING_LEVEL', 'low'),
+    'semantic_review'   => env('QUIZ_SEMANTIC_REVIEW', false),
 ],
        'azure_speech' => ['key' => env('AZURE_SPEECH_KEY'), 'region' => env('AZURE_SPEECH_REGION')],
 

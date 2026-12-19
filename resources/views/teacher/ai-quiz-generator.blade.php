@@ -277,7 +277,24 @@
             <i class="bi bi-stars me-2"></i>Generate Quiz
         </button>
     </div>
-
+    <div id="genOverlay" style="display:none;position:fixed;inset:0;z-index:3000;
+     background:rgba(15,23,42,.65);align-items:center;justify-content:center;">
+    <div class="bg-white rounded-4 p-4 text-center" style="width:min(440px,90vw);">
+        <div class="spinner-border text-primary mb-3"></div>
+        <h5 id="genMessage" class="mb-2" style="transition:opacity .3s;">Starting…</h5>
+        <p class="text-muted small mb-3">
+            This can take up to a few minutes for long documents, Urdu, or harder quizzes.
+            Please don't close this page.
+        </p>
+        <div class="progress" style="height:8px;">
+            <div id="genBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                 style="width:5%"></div>
+        </div>
+        <small id="genHint" class="text-warning d-block mt-2"></small>
+        <small class="text-muted d-block mt-2">Elapsed: <span id="genElapsed">0</span>s</small>
+        
+    </div>
+</div>
 </form>
 @endsection
 @push('scripts')
@@ -379,39 +396,116 @@ $('#class_id').on('change', function () {
         );
     });
 });
-$('#aiQuizForm').on('submit',function(e){
-   e.preventDefault();
-   const formData = new FormData(this);
-   $('#generateBtn').prop('disabled',true).text('Generating...');
-   $.ajax({
-      url:'/api/teacher/ai-quiz/generate',
-      type:'POST',
-      headers:{
-        Authorization:'Bearer '+window.token,
-        Accept:'application/json',
-      },
-      data:formData,
-      contentType:false,
-      processData:false,
-      success:function(response){
-        console.log('Quiz Generated',response);
-        if(response.status){
-            window.location.href='/teacher/ai-quiz/review/'+ response.data.id;
+
+const btnHtml = '<i class="bi bi-stars me-2"></i>Generate Quiz';
+let pollTimer, tickTimer, seconds = 0, lastMsg = '', lastChange = 0;
+
+function startLoading() {
+    seconds = 0; lastMsg = ''; lastChange = 0;
+    $('#generateBtn').prop('disabled', true).html(
+        '<span class="spinner-border spinner-border-sm me-2"></span>Generating...'
+    );
+    $('#genMessage').text('Starting…');
+    $('#genHint').text('');
+    $('#genBar').css('width', '3%');
+    $('#genElapsed').text(0);
+    $('#genOverlay').css('display', 'flex');
+
+    tickTimer = setInterval(function () {
+        seconds++;
+        $('#genElapsed').text(seconds);
+        if (seconds - lastChange > 45) {
+            $('#genHint').text(
+                'This step is taking longer than usual. The AI service may be busy, or your material is large. Please keep this page open.'
+            );
         }
-      },
-      error: function (xhr) {
-        console.log('Generation error:', xhr.responseJSON);
-        $('#aiMessage').html(
-            '<div class="alert alert-danger">'+
-            (xhr.responseJSON?.message || 'Quiz Generation Failed.') + 
-            '</div>'
-        );
-        $('#generateBtn').prop('disabled',true).html(
-            '<i class="bi bi-stars me-2"></i>Generate Quiz'
-        );
-      }
-     
-   });
+        if (seconds > 900) {
+            stopLoading();
+            $('#aiMessage').html('<div class="alert alert-danger">Generation is taking too long. Please try again with fewer questions.</div>');
+        }
+    }, 1000);
+}
+
+function stopLoading() {
+    clearInterval(pollTimer);
+    clearInterval(tickTimer);
+    $('#genOverlay').hide();
+    $('#generateBtn').prop('disabled', false).html(btnHtml);
+}
+
+function pollStatus(id) {
+    pollTimer = setInterval(function () {
+        $.ajax({
+            url: '/api/teacher/ai-quiz/' + id + '/status',
+            headers: { Authorization: 'Bearer ' + window.token, Accept: 'application/json' },
+            success: function (res) {
+                const g = res.data;
+
+                if (g.progress_message && g.progress_message !== lastMsg) {
+                    lastMsg = g.progress_message;
+                    lastChange = seconds;
+                    $('#genMessage').text(lastMsg);
+                    $('#genHint').text('');
+                }
+                if (g.progress_percent) $('#genBar').css('width', g.progress_percent + '%');
+
+                if (g.status === 'awaiting_review') {
+                    clearInterval(pollTimer); clearInterval(tickTimer);
+                    $('#genBar').css('width', '100%');
+                    window.location.href = '/teacher/ai-quiz/review/' + id;
+                } else if (g.status === 'failed') {
+                    stopLoading();
+                    $('#aiMessage').html(
+                        $('<div class="alert alert-danger">').text(g.error_message || 'Quiz generation failed.')
+                    );
+                }
+            }
+            // a single failed poll is ignored; the next one will retry
+        });
+    }, 2500);
+}
+
+window.addEventListener('pageshow', function (e) { if (e.persisted) stopLoading(); });
+
+$('#aiQuizForm').on('submit', function (e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    const hasFile = $('#sourceFile')[0].files.length > 0;
+
+    if (hasFile && $('#sourceText').val().trim()) {
+        $('#aiMessage').html('<div class="alert alert-warning">Please provide either pasted notes or a file, not both.</div>');
+        return;
+    }
+    if (!hasFile) formData.delete('source_file');
+
+    $('#aiMessage').empty();
+    startLoading();
+    $('#genMessage').text(hasFile ? 'Uploading your document…' : 'Sending your notes…');
+
+    $.ajax({
+        url: '/api/teacher/ai-quiz/generate',
+        type: 'POST',
+        headers: { Authorization: 'Bearer ' + window.token, Accept: 'application/json' },
+        data: formData,
+        contentType: false,
+        processData: false,
+        timeout: 120000,
+        success: function (response) {
+            if (response.status) pollStatus(response.data.id);
+            else stopLoading();
+        },
+        error: function (xhr, textStatus) {
+            stopLoading();
+            let msg = xhr.responseJSON?.message || 'Quiz generation failed.';
+            if (textStatus === 'timeout') msg = 'The upload took too long. Check your connection or use a smaller file.';
+            else if (xhr.status === 0) msg = 'Connection lost. Please check your internet and try again.';
+            else if (xhr.status === 413) msg = 'The file is too large for the server.';
+            else if (xhr.status === 422 && xhr.responseJSON?.errors)
+                msg = Object.values(xhr.responseJSON.errors).flat().join(' ');
+            $('#aiMessage').html($('<div class="alert alert-danger">').text(msg));
+        }
+    });
 });
 
 });

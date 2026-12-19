@@ -59,7 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Route::get('/me/permissions', [PermissionController::class, 'mine']);   
 });
 
-Route::middleware(['auth:sanctum', 'system.admin'])->group(function () {
+Route::middleware(['auth:sanctum','system.admin'])->group(function () {
     Route::post('/addInstitute', [InstituteController::class, 'store']);
     Route::get('/getInstitutes', [InstituteController::class, 'index']);
     Route::get('/show/{institute}', [InstituteController::class, 'show']);
@@ -90,7 +90,7 @@ Route::put('/users/{user}/permissions', [
 Route::get('/permission-users', [IndividualPermissionController::class, 'users']);
 });
 
-Route::middleware(['auth:sanctum', 'institute.admin'])->group(function () {
+Route::middleware(['auth:sanctum','institute.active', 'institute.admin'])->group(function () {
     Route::get('/instituteAdmin/dashboard', [InstituteAdminController::class, 'dashboard']);
 
     Route::get('/classes', [ClassController::class, 'index'])
@@ -137,7 +137,7 @@ Route::middleware(['auth:sanctum', 'institute.admin'])->group(function () {
         ->middleware('permission:view_results');
 });
 
-Route::middleware(['auth:sanctum', 'institute.admin'])->group(function () {
+Route::middleware(['auth:sanctum','institute.active', 'institute.admin'])->group(function () {
     Route::get('/teachers', [TeacherController::class, 'index'])
         ->middleware('permission:view_teachers');
     Route::post('/teachers', [TeacherController::class, 'store'])
@@ -204,7 +204,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/student/dashboard', [StudentDashboardController::class, 'index']);
 });
 
-Route::middleware(['auth:sanctum', 'teacher'])->group(function () {
+Route::middleware(['auth:sanctum','institute.active', 'teacher'])->group(function () {
     Route::get('/teacher/ai-quiz/assignments', [AIQuizGenerationController::class, 'assignments'])
     ->middleware('permission:create_quizzes');
     Route::get('/teacher/quizzes', [QuizController::class, 'index'])
@@ -247,9 +247,11 @@ Route::middleware(['auth:sanctum', 'teacher'])->group(function () {
         ->middleware('permission:view_results');
     Route::get('/teacher/results/{quiz}', [TeacherResultController::class, 'show'])
         ->middleware('permission:view_results');
+        
         Route::post('/teacher/ai-quiz/generate', [AIQuizGenerationController::class, 'generate'])
     ->middleware('permission:create_quizzes');
-
+Route::get('/teacher/ai-quiz/{generation}/status', [AIQuizGenerationController::class, 'status'])
+    ->middleware('permission:create_quizzes');
 Route::get('/teacher/ai-quiz/{generation}', [AIQuizGenerationController::class, 'show'])
     ->middleware('permission:view_quizzes');
 
@@ -276,7 +278,7 @@ Route::post(
 )->middleware('permission:create_quizzes');
 });
 
-Route::middleware(['auth:sanctum', 'student'])->prefix('student')->group(function () {
+Route::middleware(['auth:sanctum','institute.active', 'student'])->prefix('student')->group(function () {
 
     // ---- Quizzes ----
     Route::get('quizzes', [QuizAttemptController::class, 'getQuiz'])

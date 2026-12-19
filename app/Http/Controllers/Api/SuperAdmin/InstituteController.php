@@ -19,6 +19,10 @@ class InstituteController extends Controller
     public function index(Request $request)
     {
         $admin = $request->user();
+        Institute::where('status', 'active')
+    ->whereNotNull('license_expires_at')
+    ->whereDate('license_expires_at', '<', today())
+    ->update(['status' => 'expired']);
         // dd($user);
         $institutes = Institute::with(['configuration', 'users'])
             ->latest()

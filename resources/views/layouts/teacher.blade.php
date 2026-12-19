@@ -588,7 +588,15 @@
 <script src="/js/permissions.js"></script>
 
 <script>
+    
     window.token = localStorage.getItem('api_token');
+    $(document).ajaxError(function (event, xhr) {
+    if (xhr.status === 403 && xhr.responseJSON && xhr.responseJSON.code === 'institute_inactive') {
+        localStorage.removeItem('api_token');
+        sessionStorage.setItem('login_notice', xhr.responseJSON.message);
+        window.location.href = '/login';
+    }
+});
 
     if (!window.token) {
         window.location.href = '/';
